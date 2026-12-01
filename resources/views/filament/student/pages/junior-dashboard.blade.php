@@ -9,14 +9,14 @@
     // Stats ($quizAttempts, $quizAvgPct, $quizPassed) come from the main
     // dashboard block — already batched there.
 
-    // Pending assignments: derive for the ACTIVE context from the parent's batched maps
+    // Open/upcoming assignments: derive for the ACTIVE context from the parent's batched maps
     $pendingAssignments = collect();
     $allAssignments = collect();
     foreach ($activeClasses as $class) {
         $list = $assignmentsByClassId[$class->id] ?? collect();
         $allAssignments = $allAssignments->merge($list);
         $pendingAssignments = $pendingAssignments->merge(
-            $list->filter(fn ($a) => ! isset($studentSubmissionMap[$a->id]))
+            $list->filter(fn ($a) => ! $a->isClosedForSubmissions() && ! isset($studentSubmissionMap[$a->id]))
         );
     }
     $pendingAssignments = $pendingAssignments->sortBy('end_at')->values();

@@ -10,12 +10,12 @@
     // batched $quizAttempts in the main dashboard block) ───────────────
     $quizAvg = $quizAttempts->count() ? round($quizAttempts->avg('percentage') / 10) : 0;
 
-    // ── Pending assignments across active classes (from the parent's batched maps) ──
+    // ── Open/upcoming assignments across active classes (from the parent's batched maps) ──
     $pendingAssignments = collect();
     foreach ($activeClasses as $class) {
         $pendingAssignments = $pendingAssignments->merge(
             ($assignmentsByClassId[$class->id] ?? collect())
-                ->filter(fn ($a) => ! isset($studentSubmissionMap[$a->id]))
+                ->filter(fn ($a) => ! $a->isClosedForSubmissions() && ! isset($studentSubmissionMap[$a->id]))
                 ->take(3)
         );
     }

@@ -115,9 +115,10 @@
             $submittedCount = count($studentSubmissionMap);
         }
 
-        // Pending = published assignments the student has not submitted (derived in-memory)
+        // Pending = published assignments the student has not submitted and
+        // that are still open or within their late-submission window.
         $pendingAssignments = $allAssignments
-            ->filter(fn ($a) => ! isset($studentSubmissionMap[$a->id]))
+            ->filter(fn ($a) => ! $a->isClosedForSubmissions() && ! isset($studentSubmissionMap[$a->id]))
             ->sortBy('end_at')
             ->values();
     }

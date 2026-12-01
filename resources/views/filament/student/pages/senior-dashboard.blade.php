@@ -15,7 +15,7 @@
         $list = $assignmentsByClassId[$class->id] ?? collect();
         $allAssignments     = $allAssignments->merge($list);
         $pendingAssignments = $pendingAssignments->merge(
-            $list->filter(fn ($a) => ! isset($studentSubmissionMap[$a->id]))
+            $list->filter(fn ($a) => ! $a->isClosedForSubmissions() && ! isset($studentSubmissionMap[$a->id]))
         );
     }
     $pendingAssignments = $pendingAssignments->sortBy('end_at')->values();

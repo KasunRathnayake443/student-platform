@@ -25,6 +25,65 @@ class TeacherDashboard extends BaseDashboard
 
     protected static ?string $title = 'Overview';
 
+    public string $activeTab = 'tab-overview';
+
+    /**
+     * @var array<int, array<int, array<string, mixed>>>
+     */
+    public array $studentGradeDetails = [];
+
+    public function mount(): void
+    {
+        $this->activeTab = request('tab') === 'grades' ? 'tab-grades' : 'tab-overview';
+    }
+
+    public function loadStudentGradeDetails(int $studentId): void
+    {
+        if (isset($this->studentGradeDetails[$studentId])) {
+            return;
+        }
+
+        $user = auth()->user();
+        $teacher = $user?->teacher;
+
+        if (! $teacher) {
+            $this->studentGradeDetails[$studentId] = [];
+
+            return;
+        }
+
+        $classIds = $teacher->classes()->pluck('learning_classes.id')->all();
+
+        if (empty($classIds)) {
+            $this->studentGradeDetails[$studentId] = [];
+
+            return;
+        }
+
+        $student = Student::query()
+            ->whereKey($studentId)
+            ->whereHas('classes', fn ($q) => $q->whereIn('learning_class_id', $classIds))
+            ->first();
+
+        if (! $student) {
+            $this->studentGradeDetails[$studentId] = [];
+
+            return;
+        }
+
+        $attempts = QuizAttempt::query()
+            ->where('student_id', $student->id)
+            ->whereIn('status', ['submitted', 'time_expired'])
+            ->whereHas('quiz', fn ($q) => $q->whereIn('learning_class_id', $classIds))
+            ->with(['quiz.learningClass', 'quiz.questions.options', 'answers'])
+            ->orderByDesc('completed_at')
+            ->get();
+
+        $this->studentGradeDetails[$studentId] = $attempts->mapWithKeys(
+            fn (QuizAttempt $attempt) => [$attempt->id => $this->buildAttemptDetail($attempt)]
+        )->all();
+    }
+
     public function getViewData(): array
     {
         $user = auth()->user();
@@ -81,7 +140,7 @@ class TeacherDashboard extends BaseDashboard
                 ->whereIn('student_id', $classStudentIds)
                 ->whereIn('status', ['submitted', 'time_expired'])
                 ->whereHas('quiz', fn ($q) => $q->whereIn('learning_class_id', $classIds))
-                ->with(['quiz.learningClass', 'quiz.questions.options', 'answers'])
+                ->with(['quiz.learningClass'])
                 ->get()
                 ->groupBy('student_id');
 
@@ -110,9 +169,6 @@ class TeacherDashboard extends BaseDashboard
                     'student' => $student,
                     'classes' => $student->classes,
                     'attempts' => $attempts,
-                    'attemptDetails' => $attempts->mapWithKeys(
-                        fn (QuizAttempt $attempt) => [$attempt->id => $this->buildAttemptDetail($attempt)]
-                    ),
                     'submissions' => $submissions,
                     'quizCount' => $attempts->count(),
                     'quizPassed' => $attempts->where('is_passed', true)->count(),
@@ -202,6 +258,7 @@ class TeacherDashboard extends BaseDashboard
             'recentNotifications' => $recentNotifications,
             'unreadNotificationsCount' => $unreadNotificationsCount,
             'studentGrades' => $studentGrades,
+            'studentGradeDetails' => $this->studentGradeDetails,
         ];
     }
 

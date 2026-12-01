@@ -1,5 +1,5 @@
 <div class="t-dash-outer" style="padding:24px 28px; max-width: 100%; box-sizing: border-box;">
-@php $activeTab = request('tab') === 'grades' ? 'tab-grades' : 'tab-overview'; @endphp
+@php $activeTab = $activeTab ?? (request('tab') === 'grades' ? 'tab-grades' : 'tab-overview'); @endphp
 <style>
     /* ── Core Typography & Resets ─────────────── */
     .t-dash-wrap { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; }
@@ -542,11 +542,28 @@
         width: 32px; height: 32px; border-radius: 10px;
         display: flex; align-items: center; justify-content: center;
         background: #f1f5f9; color: #64748b; transition: all .15s ease; flex-shrink: 0;
+        position: relative;
     }
     .t-grade-chevron svg { width: 18px; height: 18px; transition: transform .18s ease; }
     .t-grade-chevron.open { background: #eef2ff; color: #4f46e5; }
     .t-grade-chevron.open svg { transform: rotate(180deg); }
-    .t-grade-detail { display: none; border-top: 1px solid #f1f5f9; background: #fbfcfe; padding: 20px 20px 22px; }
+    .t-grade-chevron.is-loading svg { opacity: 0; }
+    .t-grade-chevron .t-grade-spinner {
+        display: none; position: absolute; width: 16px; height: 16px;
+        border: 2px solid #c7d2fe; border-top-color: #6366f1; border-radius: 50%;
+        animation: t-grade-spin .7s linear infinite;
+    }
+    .t-grade-chevron.is-loading .t-grade-spinner { display: block; }
+    @keyframes t-grade-spin { to { transform: rotate(360deg); } }
+    .t-grade-loading {
+        display: flex; align-items: center; justify-content: center; gap: 10px;
+        padding: 28px 20px; color: #64748b; font-size: 13px; font-weight: 500;
+    }
+    .t-grade-loading::before {
+        content: ''; width: 18px; height: 18px; border: 2px solid #e2e8f0;
+        border-top-color: #6366f1; border-radius: 50%; animation: t-grade-spin .7s linear infinite;
+    }
+    .t-grade-detail { border-top: 1px solid #f1f5f9; background: #fbfcfe; padding: 20px 20px 22px; }
     .t-gd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
     .t-gd-box { background: #ffffff; border: 1px solid #eef1f7; border-radius: 14px; overflow: hidden; }
     .t-gd-box-title {
@@ -1264,11 +1281,14 @@
                         $avatarLetter = strtoupper(substr($student->user?->name ?? 'S', 0, 1));
                         $searchData = strtolower(trim(($student->user?->name ?? '') . ' ' . ($student->user?->email ?? '') . ' ' . $g['classes']->pluck('name')->implode(' ')));
                     @endphp
-                    <div class="t-grade-card grades-row" data-search="{{ $searchData }}">
-                        <div class="t-grade-head-row" role="button" tabindex="0" data-toggle="grade-detail-{{ $student->id }}"
-                             onclick="toggleGradeDetail(this)"
-                             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleGradeDetail(this);}"
-                             aria-expanded="false" aria-controls="grade-detail-{{ $student->id }}">
+                    <div class="t-grade-card grades-row"
+                         data-search="{{ $searchData }}"
+                         x-data="{ open: false, loaded: @js(isset($studentGradeDetails[$student->id])) }">
+                        <div class="t-grade-head-row" role="button" tabindex="0"
+                             x-on:click="if (!open && !loaded) { $wire.loadStudentGradeDetails({{ $student->id }}).then(() => { loaded = true; open = true; }); } else { open = !open; }"
+                             x-on:keydown.enter.prevent="if (!open && !loaded) { $wire.loadStudentGradeDetails({{ $student->id }}).then(() => { loaded = true; open = true; }); } else { open = !open; }"
+                             x-on:keydown.space.prevent="if (!open && !loaded) { $wire.loadStudentGradeDetails({{ $student->id }}).then(() => { loaded = true; open = true; }); } else { open = !open; }"
+                             :aria-expanded="open.toString()" aria-controls="grade-detail-{{ $student->id }}">
                             <div class="t-grade-avatar">{{ $avatarLetter }}</div>
                             <div class="t-grade-id">
                                 <div class="t-grade-name">{{ $student->user?->name ?? 'Student' }}</div>
@@ -1305,91 +1325,99 @@
                                 </div>
                             </div>
 
-                            <div class="t-grade-chevron">
+                            <div class="t-grade-chevron" :class="{ 'open': open }" wire:loading.class="is-loading" wire:target="loadStudentGradeDetails({{ $student->id }})">
                                 <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
                                 </svg>
+                                <span class="t-grade-spinner" aria-hidden="true"></span>
                             </div>
                         </div>
 
-                        <div class="t-grade-detail" id="grade-detail-{{ $student->id }}">
-                            <div class="t-gd-grid">
-                                <div class="t-gd-box">
-                                    <div class="t-gd-box-title">
-                                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#6366f1" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                                        </svg>
-                                        Quiz Attempts
-                                    </div>
-                                    @if($g['attempts']->isNotEmpty())
-                                        <table class="t-gd-table">
-                                            <thead>
-                                                <tr>
-                                                    <th>Quiz</th>
-                                                    <th>Class</th>
-                                                    <th>Score</th>
-                                                    <th>%</th>
-                                                    <th>Result</th>
-                                                    <th>Completed</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @foreach($g['attempts'] as $attempt)
-                                                    @php
-                                                        $detail = $g['attemptDetails'][$attempt->id] ?? null;
-                                                        $hasDetail = $detail && ($detail['total_questions'] ?? 0) > 0;
-                                                    @endphp
-                                                    <tr>
-                                                        <td data-label="Quiz">
-                                                            <div class="t-ad-quiz-cell">
-                                                                <span class="t-gd-title">{{ $attempt->quiz?->title ?? 'Quiz' }}</span>
-                                                                @if($hasDetail)
-                                                                    <button type="button"
-                                                                            class="t-ad-toggle"
-                                                                            data-toggle="attempt-detail-{{ $attempt->id }}"
-                                                                            onclick="toggleAttemptDetail(this)"
-                                                                            aria-expanded="false"
-                                                                            aria-controls="attempt-detail-{{ $attempt->id }}">
-                                                                        <span>Review answers</span>
-                                                                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
-                                                                        </svg>
-                                                                    </button>
-                                                                @endif
-                                                            </div>
-                                                        </td>
-                                                        <td data-label="Class" class="t-gd-muted">{{ $attempt->quiz?->learningClass?->name ?? '—' }}</td>
-                                                        <td data-label="Score" class="t-gd-muted">{{ $attempt->score }} / {{ $attempt->quiz?->total_points }}</td>
-                                                        <td data-label="Percentage"><span class="t-gp">{{ round((float) $attempt->percentage) }}%</span></td>
-                                                        <td data-label="Result">
-                                                            @if($attempt->is_passed)
-                                                                <span class="t-gd-badge t-gd-pass">Passed</span>
-                                                            @else
-                                                                <span class="t-gd-badge t-gd-fail">Failed</span>
-                                                            @endif
-                                                        </td>
-                                                        <td data-label="Completed" class="t-gd-muted">{{ $attempt->completed_at?->format('M d, Y') ?? '—' }}</td>
-                                                    </tr>
-                                                    @if($hasDetail)
-                                                        @php $ai = $detail['ai_analysis']; @endphp
-                                                        <tr class="t-ad-detail-row" id="attempt-detail-{{ $attempt->id }}">
-                                                            <td colspan="6" class="t-ad-detail-cell">
-                                                                <div class="t-ad-panel">
-                                                                    <div class="t-ad-top">
-                                                                        <div class="t-ad-pills">
-                                                                            <span class="t-ad-pill is-correct">{{ $detail['correct_count'] }} correct</span>
-                                                                            <span class="t-ad-pill is-wrong">{{ $detail['wrong_count'] }} wrong</span>
-                                                                            @if($detail['unanswered_count'] > 0)
-                                                                                <span class="t-ad-pill is-skipped">{{ $detail['unanswered_count'] }} unanswered</span>
-                                                                            @endif
-                                                                            <span class="t-ad-pill is-score">{{ round((float) $attempt->percentage) }}%</span>
-                                                                        </div>
-                                                                        <p class="t-ad-hint">
-                                                                            Attempt #{{ $attempt->attempt_number }} ·
-                                                                            {{ $detail['total_questions'] }} {{ Str::plural('question', $detail['total_questions']) }} ·
-                                                                            {{ $attempt->is_passed ? 'Passed' : 'Not passed' }}
-                                                                        </p>
+                        <div class="t-grade-detail" id="grade-detail-{{ $student->id }}" x-show="open" x-cloak style="display:none;">
+                            <div wire:loading.flex wire:target="loadStudentGradeDetails({{ $student->id }})" class="t-grade-loading">
+                                Loading grade details...
+                            </div>
+
+                            <div wire:loading.remove wire:target="loadStudentGradeDetails({{ $student->id }})">
+                                @php $loadedAttemptDetails = $studentGradeDetails[$student->id] ?? null; @endphp
+                                @if(is_array($loadedAttemptDetails))
+                                    <div class="t-gd-grid">
+                                        <div class="t-gd-box">
+                                            <div class="t-gd-box-title">
+                                                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#6366f1" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                                                </svg>
+                                                Quiz Attempts
+                                            </div>
+                                            @if($g['attempts']->isNotEmpty())
+                                                <table class="t-gd-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Quiz</th>
+                                                            <th>Class</th>
+                                                            <th>Score</th>
+                                                            <th>%</th>
+                                                            <th>Result</th>
+                                                            <th>Completed</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @foreach($g['attempts'] as $attempt)
+                                                            @php
+                                                                $detail = $loadedAttemptDetails[$attempt->id] ?? null;
+                                                                $hasDetail = $detail && ($detail['total_questions'] ?? 0) > 0;
+                                                            @endphp
+                                                            <tr>
+                                                                <td data-label="Quiz">
+                                                                    <div class="t-ad-quiz-cell">
+                                                                        <span class="t-gd-title">{{ $attempt->quiz?->title ?? 'Quiz' }}</span>
+                                                                        @if($hasDetail)
+                                                                            <button type="button"
+                                                                                    class="t-ad-toggle"
+                                                                                    data-toggle="attempt-detail-{{ $attempt->id }}"
+                                                                                    onclick="toggleAttemptDetail(this)"
+                                                                                    aria-expanded="false"
+                                                                                    aria-controls="attempt-detail-{{ $attempt->id }}">
+                                                                                <span>Review answers</span>
+                                                                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
+                                                                                </svg>
+                                                                            </button>
+                                                                        @endif
                                                                     </div>
+                                                                </td>
+                                                                <td data-label="Class" class="t-gd-muted">{{ $attempt->quiz?->learningClass?->name ?? '—' }}</td>
+                                                                <td data-label="Score" class="t-gd-muted">{{ $attempt->score }} / {{ $attempt->quiz?->total_points }}</td>
+                                                                <td data-label="Percentage"><span class="t-gp">{{ round((float) $attempt->percentage) }}%</span></td>
+                                                                <td data-label="Result">
+                                                                    @if($attempt->is_passed)
+                                                                        <span class="t-gd-badge t-gd-pass">Passed</span>
+                                                                    @else
+                                                                        <span class="t-gd-badge t-gd-fail">Failed</span>
+                                                                    @endif
+                                                                </td>
+                                                                <td data-label="Completed" class="t-gd-muted">{{ $attempt->completed_at?->format('M d, Y') ?? '—' }}</td>
+                                                            </tr>
+                                                            @if($hasDetail)
+                                                                @php $ai = $detail['ai_analysis']; @endphp
+                                                                <tr class="t-ad-detail-row" id="attempt-detail-{{ $attempt->id }}">
+                                                                    <td colspan="6" class="t-ad-detail-cell">
+                                                                        <div class="t-ad-panel">
+                                                                            <div class="t-ad-top">
+                                                                                <div class="t-ad-pills">
+                                                                                    <span class="t-ad-pill is-correct">{{ $detail['correct_count'] }} correct</span>
+                                                                                    <span class="t-ad-pill is-wrong">{{ $detail['wrong_count'] }} wrong</span>
+                                                                                    @if($detail['unanswered_count'] > 0)
+                                                                                        <span class="t-ad-pill is-skipped">{{ $detail['unanswered_count'] }} unanswered</span>
+                                                                                    @endif
+                                                                                    <span class="t-ad-pill is-score">{{ round((float) $attempt->percentage) }}%</span>
+                                                                                </div>
+                                                                                <p class="t-ad-hint">
+                                                                                    Attempt #{{ $attempt->attempt_number }} ·
+                                                                                    {{ $detail['total_questions'] }} {{ Str::plural('question', $detail['total_questions']) }} ·
+                                                                                    {{ $attempt->is_passed ? 'Passed' : 'Not passed' }}
+                                                                                </p>
+                                                                            </div>
 
                                                                     <div class="t-ad-section">
                                                                         <div class="t-ad-section-title">
@@ -1515,63 +1543,65 @@
                                     @endif
                                 </div>
 
-                                <div class="t-gd-box">
-                                    <div class="t-gd-box-title">
-                                        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#059669" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                        </svg>
-                                        Assignment Submissions
+                                        <div class="t-gd-box">
+                                            <div class="t-gd-box-title">
+                                                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#059669" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                                </svg>
+                                                Assignment Submissions
+                                            </div>
+                                            @if($g['submissions']->isNotEmpty())
+                                                <table class="t-gd-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Assignment</th>
+                                                            <th>Class</th>
+                                                            <th>Score</th>
+                                                            <th>%</th>
+                                                            <th>Status</th>
+                                                            <th>Date</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @foreach($g['submissions'] as $submission)
+                                                            @php $subPct = $submission->percentage(); @endphp
+                                                            <tr>
+                                                                <td data-label="Assignment"><span class="t-gd-title">{{ $submission->assignment?->title ?? 'Assignment' }}</span></td>
+                                                                <td data-label="Class" class="t-gd-muted">{{ $submission->assignment?->learningClass?->name ?? '—' }}</td>
+                                                                <td data-label="Score" class="t-gd-muted">
+                                                                    @if($submission->status === 'graded')
+                                                                        {{ $submission->score }} / {{ $submission->assignment?->max_score }}
+                                                                    @else
+                                                                        —
+                                                                    @endif
+                                                                </td>
+                                                                <td data-label="Percentage">
+                                                                    @if($submission->status === 'graded' && $subPct !== null)
+                                                                        <span class="t-gp">{{ $subPct }}%</span>
+                                                                    @else
+                                                                        <span class="t-gd-muted">—</span>
+                                                                    @endif
+                                                                </td>
+                                                                <td data-label="Status">
+                                                                    @if($submission->status === 'graded')
+                                                                        <span class="t-gd-badge t-gd-graded">Graded</span>
+                                                                    @elseif(in_array($submission->status, ['submitted'], true))
+                                                                        <span class="t-gd-badge t-gd-submitted">Submitted</span>
+                                                                    @else
+                                                                        <span class="t-gd-badge t-gd-pending">{{ ucfirst($submission->status) }}</span>
+                                                                    @endif
+                                                                </td>
+                                                                <td data-label="Date" class="t-gd-muted">{{ $submission->graded_at?->format('M d, Y') ?? ($submission->submitted_at?->format('M d, Y') ?? '—') }}</td>
+                                                            </tr>
+                                                        @endforeach
+                                                    </tbody>
+                                                </table>
+                                            @else
+                                                <div class="t-gd-empty">No assignment submissions yet.</div>
+                                            @endif
+                                        </div>
                                     </div>
-                                    @if($g['submissions']->isNotEmpty())
-                                        <table class="t-gd-table">
-                                            <thead>
-                                                <tr>
-                                                    <th>Assignment</th>
-                                                    <th>Class</th>
-                                                    <th>Score</th>
-                                                    <th>%</th>
-                                                    <th>Status</th>
-                                                    <th>Date</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @foreach($g['submissions'] as $submission)
-                                                    @php $subPct = $submission->percentage(); @endphp
-                                                    <tr>
-                                                        <td data-label="Assignment"><span class="t-gd-title">{{ $submission->assignment?->title ?? 'Assignment' }}</span></td>
-                                                        <td data-label="Class" class="t-gd-muted">{{ $submission->assignment?->learningClass?->name ?? '—' }}</td>
-                                                        <td data-label="Score" class="t-gd-muted">
-                                                            @if($submission->status === 'graded')
-                                                                {{ $submission->score }} / {{ $submission->assignment?->max_score }}
-                                                            @else
-                                                                —
-                                                            @endif
-                                                        </td>
-                                                        <td data-label="Percentage">
-                                                            @if($submission->status === 'graded' && $subPct !== null)
-                                                                <span class="t-gp">{{ $subPct }}%</span>
-                                                            @else
-                                                                <span class="t-gd-muted">—</span>
-                                                            @endif
-                                                        </td>
-                                                        <td data-label="Status">
-                                                            @if($submission->status === 'graded')
-                                                                <span class="t-gd-badge t-gd-graded">Graded</span>
-                                                            @elseif(in_array($submission->status, ['submitted'], true))
-                                                                <span class="t-gd-badge t-gd-submitted">Submitted</span>
-                                                            @else
-                                                                <span class="t-gd-badge t-gd-pending">{{ ucfirst($submission->status) }}</span>
-                                                            @endif
-                                                        </td>
-                                                        <td data-label="Date" class="t-gd-muted">{{ $submission->graded_at?->format('M d, Y') ?? ($submission->submitted_at?->format('M d, Y') ?? '—') }}</td>
-                                                    </tr>
-                                                @endforeach
-                                            </tbody>
-                                        </table>
-                                    @else
-                                        <div class="t-gd-empty">No assignment submissions yet.</div>
-                                    @endif
-                                </div>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -1609,7 +1639,7 @@
         });
     }
 
-    /* Dashboard tab switching */
+    /* Dashboard tab switching (keeps Livewire state so expand actions don't reset tab) */
     document.querySelectorAll('.t-tab').forEach((btn) => {
         btn.addEventListener('click', () => {
             const target = btn.getAttribute('data-tab-target');
@@ -1621,6 +1651,12 @@
             document.querySelectorAll('.t-tab-panel').forEach((p) => {
                 p.style.display = p.id === target ? 'block' : 'none';
             });
+            if (typeof tSyncDashboardNav === 'function') {
+                tSyncDashboardNav(target);
+            }
+            if (window.Livewire) {
+                @this.set('activeTab', target);
+            }
         });
     });
 
@@ -1639,17 +1675,7 @@
         }
     }
 
-    /* Grades: expand / collapse detailed score profile */
-    function toggleGradeDetail(el) {
-        const id = el.getAttribute('data-toggle');
-        const detail = document.getElementById(id);
-        if (!detail) return;
-        const open = detail.style.display !== 'none';
-        detail.style.display = open ? 'none' : 'block';
-        const chevron = el.querySelector('.t-grade-chevron');
-        if (chevron) chevron.classList.toggle('open', !open);
-        el.setAttribute('aria-expanded', String(!open));
-    }
+    /* Grades: student detail expansion is handled by Alpine + Livewire on-demand loading. */
 
     /* Grades: expand / collapse a quiz attempt review */
     function toggleAttemptDetail(el) {

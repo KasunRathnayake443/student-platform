@@ -198,6 +198,15 @@ class Assignment extends Model
         );
     }
 
+    /**
+     * An assignment is closed when its deadline has passed and no late
+     * submission window is still open.
+     */
+    public function isClosedForSubmissions(): bool
+    {
+        return $this->isExpired() && ! $this->acceptsLateSubmissions();
+    }
+
     public function lateSubmissionDeadline(): ?CarbonImmutable
     {
         if (
