@@ -2286,6 +2286,19 @@
     }
     .profile-field input:focus,
     .profile-field select:focus { border-color: #7c3aed; background: #ffffff; box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12); }
+    .profile-password-wrap { position: relative; display: flex; }
+    .profile-password-wrap input { width: 100%; padding-right: 2.75rem !important; }
+    .profile-password-toggle {
+        position: absolute; right: 0.55rem; top: 50%; transform: translateY(-50%);
+        display: flex; align-items: center; justify-content: center;
+        width: 1.9rem; height: 1.9rem; padding: 0;
+        border: 0; border-radius: 0.6rem;
+        background: transparent; color: #64748b; cursor: pointer;
+        transition: background 0.18s ease, color 0.18s ease;
+    }
+    .profile-password-toggle:hover { background: #ede9fe; color: #7c3aed; }
+    .profile-password-toggle:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
+    .profile-password-toggle svg { width: 1.05rem; height: 1.05rem; }
     .profile-error { color: #dc2626; font-size: 0.78rem; font-weight: 600; }
     .profile-photo-btn {
         display: inline-block;
@@ -5013,17 +5026,56 @@ $submission = $studentSubmissionMap[$assignment->id] ?? null;
                                 <div class="profile-field-row">
                                     <label class="profile-field">
                                         <span>Current Password</span>
-                                        <input type="password" wire:model="currentPassword" placeholder="Your current password">
+                                        <div class="profile-password-wrap" x-data="{ shown: false }">
+                                            <input type="password" :type="shown ? 'text' : 'password'" wire:model="currentPassword" placeholder="Your current password" autocomplete="current-password">
+                                            <button type="button" class="profile-password-toggle" @click.stop="shown = ! shown"
+                                                    :aria-label="shown ? 'Hide current password' : 'Show current password'"
+                                                    :title="shown ? 'Hide current password' : 'Show current password'">
+                                                <svg x-show="! shown" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-6.75 9.75-6.75 9.75 6.75 9.75 6.75-3.75 6.75-9.75 6.75S2.25 12 2.25 12Z"/>
+                                                    <circle cx="12" cy="12" r="3"/>
+                                                </svg>
+                                                <svg x-show="shown" style="display:none;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 4.24A10.9 10.9 0 0 1 12 4c5.25 0 9.46 4.06 9.75 7.96a1.8 1.8 0 0 1 0 .08c-.14 1.8-1.3 4.16-3.1 5.72M6.2 6.2C3.9 7.75 2.36 10.06 2.25 12c.3 3.9 4.5 8 9.75 8 1.5 0 2.9-.34 4.15-.9"/>
+                                                </svg>
+                                            </button>
+                                        </div>
                                         @error('currentPassword') <small class="profile-error">{{ $message }}</small> @enderror
                                     </label>
                                     <label class="profile-field">
                                         <span>New Password</span>
-                                        <input type="password" wire:model="newPassword" placeholder="A brand new password">
+                                        <div class="profile-password-wrap" x-data="{ shown: false }">
+                                            <input type="password" :type="shown ? 'text' : 'password'" wire:model="newPassword" placeholder="A brand new password" autocomplete="new-password">
+                                            <button type="button" class="profile-password-toggle" @click.stop="shown = ! shown"
+                                                    :aria-label="shown ? 'Hide new password' : 'Show new password'"
+                                                    :title="shown ? 'Hide new password' : 'Show new password'">
+                                                <svg x-show="! shown" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-6.75 9.75-6.75 9.75 6.75 9.75 6.75-3.75 6.75-9.75 6.75S2.25 12 2.25 12Z"/>
+                                                    <circle cx="12" cy="12" r="3"/>
+                                                </svg>
+                                                <svg x-show="shown" style="display:none;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 4.24A10.9 10.9 0 0 1 12 4c5.25 0 9.46 4.06 9.75 7.96a1.8 1.8 0 0 1 0 .08c-.14 1.8-1.3 4.16-3.1 5.72M6.2 6.2C3.9 7.75 2.36 10.06 2.25 12c.3 3.9 4.5 8 9.75 8 1.5 0 2.9-.34 4.15-.9"/>
+                                                </svg>
+                                            </button>
+                                        </div>
                                         @error('newPassword') <small class="profile-error">{{ $message }}</small> @enderror
                                     </label>
                                     <label class="profile-field">
                                         <span>Repeat New Password</span>
-                                        <input type="password" wire:model="newPassword_confirmation" placeholder="Same password again">
+                                        <div class="profile-password-wrap" x-data="{ shown: false }">
+                                            <input type="password" :type="shown ? 'text' : 'password'" wire:model="newPassword_confirmation" placeholder="Same password again" autocomplete="new-password">
+                                            <button type="button" class="profile-password-toggle" @click.stop="shown = ! shown"
+                                                    :aria-label="shown ? 'Hide repeated password' : 'Show repeated password'"
+                                                    :title="shown ? 'Hide repeated password' : 'Show repeated password'">
+                                                <svg x-show="! shown" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-6.75 9.75-6.75 9.75 6.75 9.75 6.75-3.75 6.75-9.75 6.75S2.25 12 2.25 12Z"/>
+                                                    <circle cx="12" cy="12" r="3"/>
+                                                </svg>
+                                                <svg x-show="shown" style="display:none;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 4.24A10.9 10.9 0 0 1 12 4c5.25 0 9.46 4.06 9.75 7.96a1.8 1.8 0 0 1 0 .08c-.14 1.8-1.3 4.16-3.1 5.72M6.2 6.2C3.9 7.75 2.36 10.06 2.25 12c.3 3.9 4.5 8 9.75 8 1.5 0 2.9-.34 4.15-.9"/>
+                                                </svg>
+                                            </button>
+                                        </div>
                                         @error('newPassword_confirmation') <small class="profile-error">{{ $message }}</small> @enderror
                                     </label>
                                 </div>

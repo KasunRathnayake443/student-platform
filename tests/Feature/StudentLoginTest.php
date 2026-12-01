@@ -20,6 +20,18 @@ test('student login page renders full screen with student branding', function ()
         ->assertDontSee('Teacher Portal');
 });
 
+test('student login password field has a working reveal toggle fallback', function () {
+    $this->seed();
+
+    $this->get('/student/login')
+        ->assertOk()
+        ->assertSee('id="slogin-password-toggle"', false)
+        ->assertSee('x-bind:type="isPasswordRevealed ? \'text\' : \'password\'"', false)
+        ->assertSee('aria-label="Show password"', false)
+        ->assertSee('aria-label="Hide password"', false)
+        ->assertSee('input[type="text"].fi-revealable', false);
+});
+
 test('student can sign in from the login page', function () {
     $this->seed();
     Filament\Facades\Filament::setCurrentPanel('student');

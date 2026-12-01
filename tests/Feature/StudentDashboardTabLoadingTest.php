@@ -10,6 +10,29 @@ use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
+test('student profile password fields have show/hide toggles', function () {
+    $this->seed();
+    Filament::setCurrentPanel(Filament::getPanel('student'));
+
+    $user = User::where('email', 'student1@example.com')->firstOrFail();
+
+    $component = Livewire::actingAs($user)
+        ->test(Dashboard::class)
+        ->call('setTab', 'profile')
+        ->assertSuccessful()
+        ->assertSee('Change My Password');
+
+    $html = $component->html();
+
+    expect(substr_count($html, 'class="profile-password-toggle"'))->toBe(3)
+        ->and(substr_count($html, ':type="shown ? \'text\' : \'password\'"'))->toBe(3);
+
+    expect($html)
+        ->toContain(':aria-label="shown ? \'Hide current password\' : \'Show current password\'"')
+        ->toContain(':aria-label="shown ? \'Hide new password\' : \'Show new password\'"')
+        ->toContain(':aria-label="shown ? \'Hide repeated password\' : \'Show repeated password\'"');
+});
+
 test('student dashboard shows tab loading feedback for every age tier', function () {
     $this->travelTo(Carbon::parse('2026-11-07 12:00:00'));
 

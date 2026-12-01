@@ -302,7 +302,8 @@
     }
 
     .slogin-form-box input[type="email"],
-    .slogin-form-box input[type="password"] {
+    .slogin-form-box input[type="password"],
+    .slogin-form-box input[type="text"].fi-revealable {
         background-color: #faf5ff !important;
         border: 2px solid #ede9fe !important;
         border-radius: 0.9rem !important;
@@ -315,7 +316,8 @@
     }
 
     .slogin-form-box input[type="email"]:focus,
-    .slogin-form-box input[type="password"]:focus {
+    .slogin-form-box input[type="password"]:focus,
+    .slogin-form-box input[type="text"].fi-revealable:focus {
         border-color: #7c3aed !important;
         background-color: #ffffff !important;
         box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.14) !important;
@@ -441,6 +443,117 @@
                 <div class="slogin-divider"></div>
 
                 {{ $this->content }}
+
+                <script id="slogin-password-toggle">
+                    (function () {
+                        const revealedStates = new WeakMap();
+                        const watchedInputs = new WeakSet();
+
+                        function passwordInput() {
+                            return document.querySelector(
+                                '.slogin-form-box input[autocomplete="current-password"], .slogin-form-box input.fi-revealable'
+                            );
+                        }
+
+                        function buttons() {
+                            return {
+                                show: document.querySelector('.slogin-form-box button[aria-label="Show password"]'),
+                                hide: document.querySelector('.slogin-form-box button[aria-label="Hide password"]'),
+                            };
+                        }
+
+                        function alpineState(input) {
+                            const wrapper = input.closest('[x-data]');
+                            const stack = wrapper && wrapper._x_dataStack;
+                            const data = stack && stack[0];
+
+                            return data && 'isPasswordRevealed' in data ? data : null;
+                        }
+
+                        function syncButtons(input, revealed) {
+                            const data = alpineState(input);
+                            const { show, hide } = buttons();
+
+                            if (!show || !hide) {
+                                return;
+                            }
+
+                            // Alpine owns the icon visibility when it is running.
+                            if (data) {
+                                return;
+                            }
+
+                            hide.removeAttribute('x-cloak');
+                            show.style.display = revealed ? 'none' : '';
+                            hide.style.display = revealed ? '' : 'none';
+                            show.setAttribute('aria-hidden', revealed ? 'true' : 'false');
+                            hide.setAttribute('aria-hidden', revealed ? 'false' : 'true');
+                        }
+
+                        function setRevealed(input, revealed) {
+                            if (!input) {
+                                return;
+                            }
+
+                            revealedStates.set(input, revealed);
+
+                            const data = alpineState(input);
+                            if (data) {
+                                data.isPasswordRevealed = revealed;
+                            }
+
+                            input.setAttribute('type', revealed ? 'text' : 'password');
+                            syncButtons(input, revealed);
+                        }
+
+                        function watch(input) {
+                            if (!input || watchedInputs.has(input)) {
+                                return;
+                            }
+
+                            watchedInputs.add(input);
+                            revealedStates.set(input, input.getAttribute('type') === 'text');
+
+                            new MutationObserver(function () {
+                                const expected = revealedStates.get(input) ? 'text' : 'password';
+                                if (input.getAttribute('type') !== expected) {
+                                    input.setAttribute('type', expected);
+                                }
+                            }).observe(input, { attributes: true, attributeFilter: ['type'] });
+                        }
+
+                        document.addEventListener('click', function (event) {
+                            const button = event.target.closest('.slogin-form-box button');
+                            if (!button) {
+                                return;
+                            }
+
+                            const label = (
+                                button.getAttribute('aria-label') ||
+                                button.getAttribute('title') ||
+                                ''
+                            ).toLowerCase();
+
+                            if (label !== 'show password' && label !== 'hide password') {
+                                return;
+                            }
+
+                            const input = passwordInput();
+                            watch(input);
+                            setRevealed(input, label === 'show password');
+                        });
+
+                        document.addEventListener('DOMContentLoaded', function () {
+                            watch(passwordInput());
+                        });
+                        document.addEventListener('livewire:update', function () {
+                            watch(passwordInput());
+                        });
+                        document.addEventListener('livewire:navigated', function () {
+                            watch(passwordInput());
+                        });
+                    })();
+                </script>
 
                 <p class="slogin-foot-note">
                     Trouble signing in? Contact your school administrator.
