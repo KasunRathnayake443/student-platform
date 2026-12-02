@@ -12,6 +12,8 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
@@ -96,18 +98,39 @@ class MyProfile extends Page
                     ->maxLength(500)
                     ->columnSpanFull(),
 
-                TextInput::make('new_password')
-                    ->label('New Password')
-                    ->password()
-                    ->revealable()
-                    ->nullable()
-                    ->confirmed()
-                    ->rule(Password::defaults()),
+                Section::make('Change Password')
+                    ->description('Leave these fields empty to keep your current password.')
+                    ->schema([
+                        TextInput::make('current_password')
+                            ->label('Current Password')
+                            ->password()
+                            ->revealable()
+                            ->autocomplete('current-password')
+                            ->requiredWith('new_password')
+                            ->currentPassword()
+                            ->dehydrated(false),
 
-                TextInput::make('new_password_confirmation')
-                    ->label('Confirm New Password')
-                    ->password()
-                    ->revealable(),
+                        TextInput::make('new_password')
+                            ->label('New Password')
+                            ->password()
+                            ->revealable()
+                            ->autocomplete('new-password')
+                            ->nullable()
+                            ->confirmed()
+                            ->rule(Password::defaults())
+                            ->live(debounce: 300)
+                            ->dehydrated(fn ($state): bool => filled($state)),
+
+                        TextInput::make('new_password_confirmation')
+                            ->label('Confirm New Password')
+                            ->password()
+                            ->revealable()
+                            ->autocomplete('new-password')
+                            ->requiredWith('new_password')
+                            ->dehydrated(false),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
             ])
             ->statePath('data');
     }
@@ -167,11 +190,17 @@ class MyProfile extends Page
             'address' => $data['address'] ?? null,
         ]);
 
-        if (filled($data['new_password'] ?? null)) {
+        $newPassword = $this->data['new_password'] ?? null;
+
+        if (filled($newPassword)) {
             $user->forceFill([
-                'password' => Hash::make($data['new_password']),
+                'password' => Hash::make($newPassword),
                 'must_change_password' => false,
             ])->save();
+
+            $this->data['current_password'] = null;
+            $this->data['new_password'] = null;
+            $this->data['new_password_confirmation'] = null;
         }
 
         Notification::make()

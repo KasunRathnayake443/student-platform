@@ -118,6 +118,7 @@ test('teacher can change their password from the profile page', function () {
 
     Livewire::test(MyProfile::class)
         ->fillForm([
+            'current_password' => '12345678',
             'new_password' => 'new-secret-123',
             'new_password_confirmation' => 'new-secret-123',
         ])
@@ -141,10 +142,12 @@ test('mismatched password confirmation is rejected', function () {
 
     Livewire::test(MyProfile::class)
         ->fillForm([
+            'current_password' => '12345678',
             'new_password' => 'new-secret-123',
             'new_password_confirmation' => 'different',
         ])
-        ->call('save');
+        ->call('save')
+        ->assertHasFormErrors(['new_password']);
 
     expect($teacher->user->fresh()->password)->toBe($oldHash);
 });
