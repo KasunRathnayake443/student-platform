@@ -137,7 +137,10 @@ test('introduced student counts appear in teacher profile and dashboards', funct
     $this->actingAs($admin)
         ->get('/admin/teachers/'.$teacher->id)
         ->assertOk()
-        ->assertSee('Students Introduced');
+        ->assertSee('Students Introduced')
+        ->assertSee('Introduced Students')
+        ->assertSee($schoolOneStudent->user->name)
+        ->assertSee($schoolTwoStudent->user->name);
 
     $schoolAdmin = introByUser('schooladmin1@example.com');
 

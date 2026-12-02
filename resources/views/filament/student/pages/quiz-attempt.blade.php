@@ -1217,7 +1217,7 @@
                                             @if($showCheckButton)
                                                 dY"? Check Answer
                                             @elseif($this->isLastQuestion())
-                                                �o. Submit my answers
+                                                Submit my answers
                                             @else
                                                 Next
                                             @endif
@@ -1279,7 +1279,7 @@
                                     @if($showCheckButton)
                                         dY"? Check Answer
                                     @elseif($this->isLastQuestion())
-                                        �o. Submit my answers
+                                        Submit my answers
                                     @else
                                         Next
                                     @endif
