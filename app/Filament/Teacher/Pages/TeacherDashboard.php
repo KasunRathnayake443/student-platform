@@ -13,6 +13,7 @@ use App\Models\School;
 use App\Models\Student;
 use App\Services\NotificationService;
 use Filament\Pages\Dashboard as BaseDashboard;
+use Illuminate\Support\Carbon;
 
 class TeacherDashboard extends BaseDashboard
 {
@@ -32,9 +33,125 @@ class TeacherDashboard extends BaseDashboard
      */
     public array $studentGradeDetails = [];
 
+    public int $calendarYear = 0;
+
+    public int $calendarMonth = 0;
+
+    /** @var string|null */
+    public $calendarSelectedDate = null;
+
+    public string $calendarNoteText = '';
+
     public function mount(): void
     {
-        $this->activeTab = request('tab') === 'grades' ? 'tab-grades' : 'tab-overview';
+        $this->activeTab = match (request('tab')) {
+            'grades' => 'tab-grades',
+            'calendar' => 'tab-calendar',
+            default => 'tab-overview',
+        };
+    }
+
+    public function setTab(string $tab): void
+    {
+        $this->activeTab = in_array($tab, ['tab-overview', 'tab-grades', 'tab-calendar'], true)
+            ? $tab
+            : 'tab-overview';
+
+        if ($tab === 'tab-calendar') {
+            $this->calendarSelectedDate = null;
+            $this->calendarNoteText = '';
+        }
+    }
+
+    public function prevCalendarMonth(): void
+    {
+        $month = $this->calendarBaseDate()->subMonth();
+
+        $this->calendarYear = $month->year;
+        $this->calendarMonth = $month->month;
+        $this->calendarSelectedDate = null;
+        $this->calendarNoteText = '';
+    }
+
+    public function nextCalendarMonth(): void
+    {
+        $month = $this->calendarBaseDate()->addMonth();
+
+        $this->calendarYear = $month->year;
+        $this->calendarMonth = $month->month;
+        $this->calendarSelectedDate = null;
+        $this->calendarNoteText = '';
+    }
+
+    public function currentCalendarMonth(): void
+    {
+        $now = now();
+
+        $this->calendarYear = $now->year;
+        $this->calendarMonth = $now->month;
+        $this->calendarSelectedDate = $now->format('Y-m-d');
+        $this->calendarNoteText = '';
+    }
+
+    public function selectCalendarDate(?string $date): void
+    {
+        $this->calendarSelectedDate = $date;
+        $this->calendarNoteText = '';
+    }
+
+    public function saveCalendarNote(): void
+    {
+        $date = $this->calendarSelectedDate;
+        $teacher = auth()->user()?->teacher;
+
+        if (! $date || ! $teacher || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $date)) {
+            return;
+        }
+
+        $content = trim($this->calendarNoteText);
+
+        if ($content === '') {
+            return;
+        }
+
+        $teacher->calendarNotes()->create([
+            'note_date' => $date,
+            'content' => $content,
+        ]);
+
+        $this->calendarNoteText = '';
+    }
+
+    public function updateCalendarNote(int $noteId, string $text): void
+    {
+        $teacher = auth()->user()?->teacher;
+        $content = trim($text);
+
+        if (! $teacher || $content === '') {
+            return;
+        }
+
+        $teacher->calendarNotes()->whereKey($noteId)->update(['content' => $content]);
+    }
+
+    public function deleteCalendarNote(int $noteId): void
+    {
+        $teacher = auth()->user()?->teacher;
+
+        if (! $teacher) {
+            return;
+        }
+
+        $teacher->calendarNotes()->whereKey($noteId)->delete();
+    }
+
+    protected function calendarBaseDate(): Carbon
+    {
+        return Carbon::create(
+            $this->calendarYear ?: now()->year,
+            $this->calendarMonth ?: now()->month,
+            1
+        );
     }
 
     public function loadStudentGradeDetails(int $studentId): void
@@ -120,6 +237,137 @@ class TeacherDashboard extends BaseDashboard
         $totalStudents = $allClasses->sum('students_count');
         $totalIntroduced = $teacher?->introducedStudents()->count() ?? 0;
         $classIds = $allClasses->pluck('id')->filter()->all();
+
+        // Calendar — derived from assignment and quiz deadlines in the teacher's own classes
+        $calYear = $this->calendarYear ?: now()->year;
+        $calMonth = $this->calendarMonth ?: now()->month;
+        $calMonthObj = Carbon::create($calYear, $calMonth, 1);
+        $calDaysInMonth = $calMonthObj->daysInMonth;
+        $calFirstDayOfWeek = $calMonthObj->dayOfWeek;
+        $calToday = now()->format('Y-m-d');
+        $calPrevMonth = $calMonthObj->copy()->subMonth();
+        $calNextMonth = $calMonthObj->copy()->addMonth();
+        $calMonthName = $calMonthObj->format('F Y');
+        $calMonthLabel = strtoupper($calMonthObj->format('F'));
+        $calYearLabel = $calYear;
+        $calWeekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+        $calEvents = [];
+        $asgnCount = 0;
+        $quizCount = 0;
+        $urgentCount = 0;
+        $now48h = now()->addHours(48);
+
+        if ($this->activeTab === 'tab-calendar' && ! empty($classIds)) {
+            $calendarAssignments = Assignment::query()
+                ->whereIn('learning_class_id', $classIds)
+                ->with('learningClass')
+                ->get()
+                ->groupBy('learning_class_id');
+
+            $calendarQuizzes = Quiz::query()
+                ->whereIn('learning_class_id', $classIds)
+                ->with('learningClass')
+                ->get()
+                ->groupBy('learning_class_id');
+
+            foreach ($allClasses as $cls) {
+                foreach ($calendarAssignments->get($cls->id, collect()) as $assignment) {
+                    if ($assignment->start_at) {
+                        $date = Carbon::parse($assignment->start_at)->format('Y-m-d');
+                        $calEvents[$date][] = [
+                            'type' => 'assignment_start',
+                            'title' => $assignment->title,
+                            'class' => $cls->name,
+                            'class_id' => $cls->id,
+                            'icon' => '📋',
+                            'color' => '#3b82f6',
+                            'meta' => 'Assignment opens',
+                            'url' => \App\Filament\Teacher\Resources\Assignments\AssignmentResource::getUrl('view', ['record' => $assignment->id]),
+                        ];
+                    }
+
+                    if ($assignment->end_at) {
+                        $endDate = Carbon::parse($assignment->end_at);
+                        $date = $endDate->format('Y-m-d');
+                        $asgnCount++;
+
+                        if ($endDate->isFuture() && $endDate->lte($now48h)) {
+                            $urgentCount++;
+                        }
+
+                        $calEvents[$date][] = [
+                            'type' => 'assignment_due',
+                            'title' => $assignment->title,
+                            'class' => $cls->name,
+                            'class_id' => $cls->id,
+                            'icon' => '📋',
+                            'color' => '#f97316',
+                            'meta' => 'Assignment due at '.$endDate->format('g:i A'),
+                            'url' => \App\Filament\Teacher\Resources\Assignments\AssignmentResource::getUrl('view', ['record' => $assignment->id]),
+                        ];
+                    }
+                }
+
+                foreach ($calendarQuizzes->get($cls->id, collect()) as $quiz) {
+                    if ($quiz->start_at) {
+                        $date = Carbon::parse($quiz->start_at)->format('Y-m-d');
+                        $calEvents[$date][] = [
+                            'type' => 'quiz_start',
+                            'title' => $quiz->title,
+                            'class' => $cls->name,
+                            'class_id' => $cls->id,
+                            'icon' => '🧠',
+                            'color' => '#8b5cf6',
+                            'meta' => 'Quiz opens',
+                            'url' => \App\Filament\Teacher\Resources\Quizzes\QuizResource::getUrl('view', ['record' => $quiz->id]),
+                        ];
+                    }
+
+                    if ($quiz->end_at) {
+                        $endDate = Carbon::parse($quiz->end_at);
+                        $date = $endDate->format('Y-m-d');
+                        $quizCount++;
+
+                        if ($endDate->isFuture() && $endDate->lte($now48h)) {
+                            $urgentCount++;
+                        }
+
+                        $calEvents[$date][] = [
+                            'type' => 'quiz_due',
+                            'title' => $quiz->title,
+                            'class' => $cls->name,
+                            'class_id' => $cls->id,
+                            'icon' => '🧠',
+                            'color' => '#e11d48',
+                            'meta' => 'Quiz deadline '.$endDate->format('g:i A'),
+                            'url' => \App\Filament\Teacher\Resources\Quizzes\QuizResource::getUrl('view', ['record' => $quiz->id]),
+                        ];
+                    }
+                }
+            }
+
+            ksort($calEvents);
+        }
+
+        $calNotes = [];
+
+        if ($this->activeTab === 'tab-calendar' && $teacher) {
+            $monthStart = $calMonthObj->copy()->startOfMonth()->toDateString();
+            $monthEnd = $calMonthObj->copy()->endOfMonth()->toDateString();
+
+            foreach ($teacher->calendarNotes()
+                ->whereBetween('note_date', [$monthStart, $monthEnd])
+                ->orderBy('id')
+                ->get() as $note) {
+                $calNotes[$note->note_date->format('Y-m-d')][] = [
+                    'id' => $note->id,
+                    'content' => $note->content,
+                ];
+            }
+        }
+
+        $notesCount = array_sum(array_map('count', $calNotes));
 
         // Students Grades — full score profile for every student in the teacher's classes
         $studentGrades = collect();
@@ -259,6 +507,24 @@ class TeacherDashboard extends BaseDashboard
             'unreadNotificationsCount' => $unreadNotificationsCount,
             'studentGrades' => $studentGrades,
             'studentGradeDetails' => $this->studentGradeDetails,
+            'calYear' => $calYear,
+            'calMonth' => $calMonth,
+            'calMonthObj' => $calMonthObj,
+            'calDaysInMonth' => $calDaysInMonth,
+            'calFirstDayOfWeek' => $calFirstDayOfWeek,
+            'calToday' => $calToday,
+            'calPrevMonth' => $calPrevMonth,
+            'calNextMonth' => $calNextMonth,
+            'calMonthName' => $calMonthName,
+            'calMonthLabel' => $calMonthLabel,
+            'calYearLabel' => $calYearLabel,
+            'calWeekdays' => $calWeekdays,
+            'calEvents' => $calEvents,
+            'calNotes' => $calNotes,
+            'asgnCount' => $asgnCount,
+            'quizCount' => $quizCount,
+            'notesCount' => $notesCount,
+            'urgentCount' => $urgentCount,
         ];
     }
 

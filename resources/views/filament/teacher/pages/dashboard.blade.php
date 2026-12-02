@@ -1,5 +1,11 @@
 <div class="t-dash-outer" style="padding:24px 28px; max-width: 100%; box-sizing: border-box;">
-@php $activeTab = $activeTab ?? (request('tab') === 'grades' ? 'tab-grades' : 'tab-overview'); @endphp
+@php
+    $activeTab = $activeTab ?? match (request('tab')) {
+        'grades' => 'tab-grades',
+        'calendar' => 'tab-calendar',
+        default => 'tab-overview',
+    };
+@endphp
 <style>
     /* ── Core Typography & Resets ─────────────── */
     .t-dash-wrap { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; }
@@ -814,9 +820,15 @@
             </svg>
             Student Grades
         </button>
+        <button type="button" class="t-tab {{ $activeTab === 'tab-calendar' ? 't-tab-active' : '' }}" role="tab" aria-selected="{{ $activeTab === 'tab-calendar' ? 'true' : 'false' }}" data-tab-target="tab-calendar">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/>
+            </svg>
+            Calendar
+        </button>
     </div>
 
-    <div class="t-tab-panel" id="tab-overview" style="{{ $activeTab === 'tab-grades' ? 'display:none;' : '' }}">
+    <div class="t-tab-panel" id="tab-overview" style="{{ in_array($activeTab, ['tab-grades', 'tab-calendar'], true) ? 'display:none;' : '' }}">
 
     {{-- ── Hero Welcome Banner ──────────────────────────────── --}}
     <div class="t-hero">
@@ -1610,6 +1622,34 @@
         @endif
 
     </div>{{-- /tab-grades --}}
+
+    <div class="t-tab-panel" id="tab-calendar" style="{{ $activeTab === 'tab-calendar' ? 'display:block;' : 'display:none;' }}">
+        <script type="application/json" id="cal-events-json">{!! json_encode($calEvents) !!}</script>
+        <script type="application/json" id="cal-notes-json">{!! json_encode($calNotes) !!}</script>
+
+        @include('filament.student.pages.calendar.senior-calendar', [
+            'calYear' => $calYear,
+            'calMonth' => $calMonth,
+            'calMonthObj' => $calMonthObj,
+            'calDaysInMonth' => $calDaysInMonth,
+            'calFirstDayOfWeek' => $calFirstDayOfWeek,
+            'calToday' => $calToday,
+            'calPrevMonth' => $calPrevMonth,
+            'calNextMonth' => $calNextMonth,
+            'calMonthName' => $calMonthName,
+            'calMonthLabel' => $calMonthLabel,
+            'calYearLabel' => $calYearLabel,
+            'calWeekdays' => $calWeekdays,
+            'allClasses' => $allClasses,
+            'calEvents' => $calEvents,
+            'calNotes' => $calNotes,
+            'calendarSelectedDate' => $calendarSelectedDate,
+            'asgnCount' => $asgnCount,
+            'quizCount' => $quizCount,
+            'notesCount' => $notesCount,
+            'urgentCount' => $urgentCount,
+        ])
+    </div>{{-- /tab-calendar --}}
 
 </div><!-- end .t-dash-wrap -->
 

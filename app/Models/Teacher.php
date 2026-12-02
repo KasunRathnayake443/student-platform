@@ -108,4 +108,12 @@ class Teacher extends Model
             'teacher_id'
         );
     }
+
+    /**
+     * @return HasMany<TeacherCalendarNote, $this>
+     */
+    public function calendarNotes(): HasMany
+    {
+        return $this->hasMany(TeacherCalendarNote::class);
+    }
 }

@@ -544,7 +544,7 @@
         <!-- Dashboard -->
         <a href="{{ route('filament.teacher.pages.teacher-dashboard') }}"
            data-t-nav="dashboard"
-           class="t-link {{ request()->routeIs('filament.teacher.pages.teacher-dashboard') && request('tab') !== 'grades' ? 'active' : '' }}">
+           class="t-link {{ request()->routeIs('filament.teacher.pages.teacher-dashboard') && ! in_array(request('tab'), ['grades', 'calendar'], true) ? 'active' : '' }}">
             <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
             </svg>
@@ -559,6 +559,16 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/>
             </svg>
             <span class="t-link-text">Student Grades</span>
+        </a>
+
+        <!-- Calendar -->
+        <a href="{{ route('filament.teacher.pages.teacher-dashboard', ['tab' => 'calendar']) }}"
+           data-t-nav="calendar"
+           class="t-link {{ request()->routeIs('filament.teacher.pages.teacher-dashboard') && request('tab') === 'calendar' ? 'active' : '' }}">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/>
+            </svg>
+            <span class="t-link-text">Calendar</span>
         </a>
 
         <!-- Notifications -->
@@ -727,13 +737,18 @@
     <nav id="t-mobile-nav" aria-label="Quick navigation">
         <a href="{{ route('filament.teacher.pages.teacher-dashboard') }}"
            data-t-nav="dashboard"
-           class="t-mnav-pill {{ request()->routeIs('filament.teacher.pages.teacher-dashboard') && request('tab') !== 'grades' ? 'active' : '' }}">
+           class="t-mnav-pill {{ request()->routeIs('filament.teacher.pages.teacher-dashboard') && ! in_array(request('tab'), ['grades', 'calendar'], true) ? 'active' : '' }}">
             <span>📊</span><span>Dashboard</span>
         </a>
         <a href="{{ route('filament.teacher.pages.teacher-dashboard', ['tab' => 'grades']) }}"
            data-t-nav="grades"
            class="t-mnav-pill {{ request()->routeIs('filament.teacher.pages.teacher-dashboard') && request('tab') === 'grades' ? 'active' : '' }}">
             <span>🏆</span><span>Grades</span>
+        </a>
+        <a href="{{ route('filament.teacher.pages.teacher-dashboard', ['tab' => 'calendar']) }}"
+           data-t-nav="calendar"
+           class="t-mnav-pill {{ request()->routeIs('filament.teacher.pages.teacher-dashboard') && request('tab') === 'calendar' ? 'active' : '' }}">
+            <span>📅</span><span>Calendar</span>
         </a>
         <a href="{{ \App\Filament\Teacher\Pages\Notifications::getUrl(panel: 'teacher') }}"
            class="t-mnav-pill {{ request()->routeIs('filament.teacher.pages.notifications*') ? 'active' : '' }}">
@@ -780,13 +795,21 @@
         if (ov) ov.classList.remove('open');
     }
     function tSyncDashboardNav(tab) {
-        const key = tab === 'tab-grades' ? 'grades' : 'dashboard';
+        const key = {
+            'tab-grades': 'grades',
+            'tab-calendar': 'calendar',
+        }[tab] || 'dashboard';
         document.querySelectorAll('[data-t-nav]').forEach((el) => {
             el.classList.toggle('active', el.getAttribute('data-t-nav') === key);
         });
     }
     document.addEventListener('DOMContentLoaded', function () {
-        tSyncDashboardNav(@js($activeTab ?? (request('tab') === 'grades' ? 'tab-grades' : 'tab-overview')));
+        const initialTab = @js($activeTab ?? match (request('tab')) {
+            'grades' => 'tab-grades',
+            'calendar' => 'tab-calendar',
+            default => 'tab-overview',
+        });
+        tSyncDashboardNav(initialTab);
     });
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') tCloseSidebar();
