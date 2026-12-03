@@ -154,6 +154,15 @@
                         Add Student
                     </x-filament::button>
 
+                    <x-filament::button
+                        tag="a"
+                        :href="url('/admin/subscriptions')"
+                        color="gray"
+                        size="xs"
+                        icon="heroicon-m-credit-card"
+                    >
+                        Subscriptions
+                    </x-filament::button>
 
                     <x-filament::button
                         tag="a"

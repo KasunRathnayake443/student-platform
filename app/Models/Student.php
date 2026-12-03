@@ -270,6 +270,14 @@ class Student extends Model
     }
 
     /**
+     * @return HasMany<SubscriptionPayment, $this>
+     */
+    public function subscriptionPayments(): HasMany
+    {
+        return $this->hasMany(SubscriptionPayment::class)->latest('paid_at')->latest('id');
+    }
+
+    /**
      * Determine dashboard tier based on date_of_birth.
      * Returns: 'kids' | 'junior' | 'senior'
      */
