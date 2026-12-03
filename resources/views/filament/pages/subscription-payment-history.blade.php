@@ -1,12 +1,12 @@
-@php
+ï»¿@php
     $methodLabels = \App\Models\SubscriptionPayment::paymentMethodOptions();
 @endphp
 
 <div class="sp-history">
     <div class="sp-history-meta">
-        <div><span class="sp-label">Student:</span> {{ $student->user?->name ?? '—' }}</div>
-        <div><span class="sp-label">Email:</span> {{ $student->user?->email ?? '—' }}</div>
-        <div><span class="sp-label">Admission No:</span> {{ $student->admission_no ?: '—' }}</div>
+        <div><span class="sp-label">Student:</span> {{ $student->user?->name ?? 'â€”' }}</div>
+        <div><span class="sp-label">Email:</span> {{ $student->user?->email ?? 'â€”' }}</div>
+        <div><span class="sp-label">Admission No:</span> {{ $student->admission_no ?: 'â€”' }}</div>
     </div>
 
     @if($payments->isEmpty())
@@ -18,6 +18,7 @@
                     <tr>
                         <th>Subscription Month</th>
                         <th>Payment Date &amp; Time</th>
+                        <th>Amount</th>
                         <th>Reference Number</th>
                         <th>Payment Method</th>
                         <th>Recorded By</th>
@@ -26,15 +27,16 @@
                 <tbody>
                     @foreach($payments as $payment)
                         <tr>
-                            <td>{{ $payment->subscription_month?->format('F Y') ?? '—' }}</td>
-                            <td>{{ $payment->paid_at?->format('M j, Y g:i A') ?? '—' }}</td>
+                            <td>{{ $payment->subscription_month?->format('F Y') ?? 'â€”' }}</td>
+                            <td>{{ $payment->paid_at?->format('M j, Y g:i A') ?? 'â€”' }}</td>
+                            <td>LKR {{ number_format((float) $payment->amount, 2) }}</td>
                             <td class="sp-ref">{{ $payment->reference_number }}</td>
                             <td>
                                 <span class="sp-badge sp-badge-{{ $payment->payment_method }}">
                                     {{ $methodLabels[$payment->payment_method] ?? $payment->payment_method }}
                                 </span>
                             </td>
-                            <td>{{ $payment->recorder?->name ?? '—' }}</td>
+                            <td>{{ $payment->recorder?->name ?? 'â€”' }}</td>
                         </tr>
                     @endforeach
                 </tbody>

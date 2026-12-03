@@ -91,9 +91,16 @@ class Subscriptions extends Page implements HasTable
                     ->placeholder('—')
                     ->sortable(),
 
+                TextColumn::make('latest_amount')
+                    ->label('Last Amount')
+                    ->state(fn (Student $record): ?string => $record->subscriptionPayments()->latest('paid_at')->latest('id')->first()?->amount)
+                    ->money('LKR')
+                    ->placeholder('—')
+                    ->toggleable(),
+
                 TextColumn::make('latest_reference_number')
                     ->label('Last Reference')
-                    ->state(fn (Student $record): ?string => $record->subscriptionPayments()->first()?->reference_number)
+                    ->state(fn (Student $record): ?string => $record->subscriptionPayments()->latest('paid_at')->latest('id')->first()?->reference_number)
                     ->placeholder('—')
                     ->copyable()
                     ->limit(24)
@@ -102,7 +109,7 @@ class Subscriptions extends Page implements HasTable
                 TextColumn::make('latest_payment_method')
                     ->label('Last Method')
                     ->badge()
-                    ->state(fn (Student $record): ?string => $record->subscriptionPayments()->first()?->payment_method)
+                    ->state(fn (Student $record): ?string => $record->subscriptionPayments()->latest('paid_at')->latest('id')->first()?->payment_method)
                     ->formatStateUsing(fn (?string $state): string => SubscriptionPayment::paymentMethodLabel($state))
                     ->color(fn (?string $state): string => match ($state) {
                         SubscriptionPayment::METHOD_CARD => 'info',
@@ -164,11 +171,14 @@ class Subscriptions extends Page implements HasTable
                             ->seconds(false)
                             ->default(now()),
 
-                        TextInput::make('reference_number')
-                            ->label('Reference Number')
+                        TextInput::make('amount')
+                            ->label('Amount')
                             ->required()
-                            ->maxLength(255)
-                            ->placeholder('Receipt / transaction reference'),
+                            ->numeric()
+                            ->minValue(0.01)
+                            ->step('0.01')
+                            ->prefix('LKR')
+                            ->placeholder('0.00'),
 
                         Select::make('payment_method')
                             ->label('Payment Method')
@@ -177,17 +187,23 @@ class Subscriptions extends Page implements HasTable
                             ->native(false),
                     ])
                     ->action(function (Student $record, array $data): void {
+                        $referenceNumber = SubscriptionPayment::generateReferenceNumber(
+                            $record->getKey(),
+                            $data['paid_at'] ?? null,
+                        );
+
                         $record->subscriptionPayments()->create([
                             'subscription_month' => SubscriptionPayment::normalizeSubscriptionMonth($data['subscription_month'] ?? null),
                             'paid_at' => $data['paid_at'],
-                            'reference_number' => trim((string) ($data['reference_number'] ?? '')),
+                            'amount' => $data['amount'],
+                            'reference_number' => $referenceNumber,
                             'payment_method' => $data['payment_method'],
                             'recorded_by' => auth()->id(),
                         ]);
 
                         Notification::make()
                             ->title('Payment recorded')
-                            ->body('The subscription payment was saved for '.($record->user?->name ?? 'this student').'.')
+                            ->body('Reference '.$referenceNumber.' saved for '.($record->user?->name ?? 'this student').'.')
                             ->success()
                             ->send();
                     }),

@@ -27,6 +27,7 @@ class SubscriptionPayment extends Model
         'student_id',
         'subscription_month',
         'paid_at',
+        'amount',
         'reference_number',
         'payment_method',
         'recorded_by',
@@ -40,6 +41,7 @@ class SubscriptionPayment extends Model
         return [
             'subscription_month' => 'date',
             'paid_at' => 'datetime',
+            'amount' => 'decimal:2',
         ];
     }
 
@@ -68,6 +70,19 @@ class SubscriptionPayment extends Model
         }
 
         return Carbon::parse((string) $value)->startOfMonth()->toDateString();
+    }
+
+    public static function generateReferenceNumber(int $studentId, mixed $paidAt = null): string
+    {
+        $timestamp = $paidAt ? Carbon::parse($paidAt) : now();
+        $studentSegment = str_pad((string) $studentId, 6, '0', STR_PAD_LEFT);
+        $dateSegment = $timestamp->format('YmdHis');
+
+        do {
+            $reference = sprintf('SUB-%s-%s-%04d', $studentSegment, $dateSegment, random_int(0, 9999));
+        } while (self::query()->where('reference_number', $reference)->exists());
+
+        return $reference;
     }
 
     public function scopeForMonth(Builder $query, mixed $month): Builder

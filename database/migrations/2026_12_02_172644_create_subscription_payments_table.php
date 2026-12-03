@@ -16,8 +16,7 @@ return new class extends Migration
             $table->foreignId('student_id')->constrained()->cascadeOnDelete();
             $table->date('subscription_month');
             $table->dateTime('paid_at');
-            $table->decimal('amount', 10, 2);
-            $table->string('reference_number')->unique();
+            $table->string('reference_number');
             $table->string('payment_method');
             $table->foreignId('recorded_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();

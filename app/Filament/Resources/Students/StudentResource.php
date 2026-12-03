@@ -54,6 +54,8 @@ class StudentResource extends Resource
 
             RelationManagers\StudentClassesRelationManager::class,
 
+            RelationManagers\SubscriptionPaymentsRelationManager::class,
+
         ];
     }
 
