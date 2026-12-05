@@ -29,7 +29,30 @@ test('super admin dashboard page renders', function () {
     $this->actingAs($admin)
         ->get('/admin')
         ->assertOk()
-        ->assertSee('Super Admin Dashboard');
+        ->assertSee('Super Admin Dashboard')
+        ->assertSee('sa-topbar-role', false)
+        ->assertDontSee('fi-global-search', false);
+});
+
+test('two factor reminder shows on the dashboard only until app authentication is enabled', function () {
+    $admin = User::where('email', 'admin1@example.com')->firstOrFail();
+
+    $this->actingAs($admin)
+        ->get('/admin')
+        ->assertOk()
+        ->assertSee('sa-2fa-reminder', false);
+
+    $this->actingAs($admin)
+        ->get('/admin/profile')
+        ->assertOk()
+        ->assertDontSee('sa-2fa-reminder', false);
+
+    $admin->saveAppAuthenticationSecret('JBSWY3DPEHPK3PXP');
+
+    $this->actingAs($admin)
+        ->get('/admin')
+        ->assertOk()
+        ->assertDontSee('sa-2fa-reminder', false);
 });
 
 test('super admin dashboard widgets render responsively', function () {

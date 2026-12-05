@@ -321,6 +321,42 @@
         box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.14) !important;
     }
 
+    /* ---- One-time password (two-factor challenge) ---- */
+    .alogin-form-box .fi-one-time-code-input-ctn {
+        display: flex !important;
+        gap: 0.5rem !important;
+        width: 100% !important;
+    }
+
+    .alogin-form-box .fi-one-time-code-input-digit {
+        flex: 1 1 0%;
+        width: 100% !important;
+        min-width: 0 !important;
+        padding: 0.85rem 0.2rem !important;
+        text-align: center !important;
+        background-color: #f8fafc !important;
+        border: 2px solid #e2e8f0 !important;
+        border-radius: 0.8rem !important;
+        color: #0f172a !important;
+        font-size: 1.25rem !important;
+        font-weight: 800 !important;
+        line-height: 1 !important;
+        transition: all 0.18s ease !important;
+        box-shadow: none !important;
+    }
+
+    .alogin-form-box .fi-one-time-code-input-digit:focus {
+        border-color: #d97706 !important;
+        background-color: #ffffff !important;
+        box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.14) !important;
+        outline: none !important;
+    }
+
+    .alogin-form-box a {
+        color: #b45309 !important;
+        font-weight: 700 !important;
+    }
+
     .alogin-form-box button[type="submit"] {
         width: 100% !important;
         background: linear-gradient(135deg, #d97706 0%, #b45309 60%) !important;
@@ -436,8 +472,12 @@
                     Back to Home
                 </a>
 
-                <h1>Super admin sign in</h1>
-                <p>Enter your super administrator credentials to continue.</p>
+                <h1>{{ filled($this->userUndertakingMultiFactorAuthentication) ? 'Verify your identity' : 'Super admin sign in' }}</h1>
+                <p>
+                    {{ filled($this->userUndertakingMultiFactorAuthentication)
+                        ? 'Enter the 6-digit code from your authenticator app to finish signing in.'
+                        : 'Enter your super administrator credentials to continue.' }}
+                </p>
 
                 <div class="alogin-divider"></div>
 
