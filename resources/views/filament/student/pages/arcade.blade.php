@@ -1,4 +1,4 @@
-<div class="arc-page arc-{{ $tier }}">
+<div class="arc-page arc-{{ $tier }} {{ $gameConfig ? 'is-playing' : '' }}">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap');
 
@@ -438,6 +438,8 @@
             padding: clamp(.75rem, 2vw, 1.25rem);
             box-shadow: 0 26px 60px -30px rgba(11, 10, 36, .9);
             border: 4px solid rgba(167, 139, 250, .35);
+            max-width: min(1180px, calc(100% - 2rem), calc((100dvh - 11.5rem) * 1.48));
+            margin-inline: auto;
         }
 
         .arc-game-top {
@@ -448,6 +450,21 @@
             flex-wrap: wrap;
             color: #fff;
             padding: .2rem .3rem .8rem;
+        }
+
+        .arc-page.is-playing .arc-hero {
+            padding: .9rem 1rem .75rem;
+        }
+        .arc-page.is-playing .arc-hero-emoji {
+            font-size: 2rem;
+        }
+        .arc-page.is-playing .arc-hero h1 {
+            font-size: clamp(1.25rem, 3.2vw, 1.8rem);
+            margin: .35rem 0 .25rem;
+        }
+        .arc-page.is-playing .arc-hero p {
+            font-size: .9rem;
+            line-height: 1.4;
         }
 
         .arc-game-title {
@@ -472,6 +489,72 @@
             color: #e0e7ff;
             border-radius: 999px;
             padding: .3rem .7rem;
+        }
+
+        .arc-fs-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            background: linear-gradient(180deg, #fde047, #f59e0b);
+            color: #422006;
+            border: 2px solid #fef08a;
+            border-radius: 999px;
+            padding: .6rem 1.1rem;
+            font: inherit;
+            font-size: .9rem;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #b45309, 0 10px 20px -10px rgba(245, 158, 11, .95);
+            position: relative;
+            z-index: 20;
+            pointer-events: auto;
+        }
+        .arc-fs-btn:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.04);
+        }
+        .arc-fs-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #b45309;
+        }
+
+        .arc-game-panel:fullscreen,
+        .arc-game-panel:-webkit-full-screen,
+        .arc-game-panel.is-fullscreen {
+            width: 100vw;
+            height: 100dvh;
+            max-width: none;
+            margin: 0;
+            border-radius: 0;
+            border: 0;
+            padding: clamp(.5rem, 1.5vw, 1rem);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            overflow: auto;
+            background: #0b0a24;
+            box-sizing: border-box;
+        }
+        .arc-game-panel.is-fullscreen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+        }
+        .arc-game-panel:fullscreen .arc-game-top,
+        .arc-game-panel:-webkit-full-screen .arc-game-top,
+        .arc-game-panel.is-fullscreen .arc-game-top {
+            padding: .1rem .2rem .45rem;
+        }
+        .arc-game-panel:fullscreen .arc-canvas-wrap,
+        .arc-game-panel:-webkit-full-screen .arc-canvas-wrap,
+        .arc-game-panel.is-fullscreen .arc-canvas-wrap {
+            width: min(100%, calc((100dvh - 12rem) * 8 / 5));
+            margin-inline: auto;
+        }
+        .arc-game-panel:fullscreen .arc-under,
+        .arc-game-panel:-webkit-full-screen .arc-under,
+        .arc-game-panel.is-fullscreen .arc-under {
+            padding-top: .45rem;
         }
 
         .arc-stage {
@@ -504,11 +587,14 @@
             position: relative;
             line-height: 0;
             touch-action: none;
+            width: min(100%, calc((100dvh - 16rem) * 8 / 5));
+            margin-inline: auto;
         }
 
         .arc-canvas-wrap canvas {
             display: block;
             width: 100%;
+            height: auto;
             aspect-ratio: 8 / 5;
             touch-action: none;
             background: #0b0a24;
@@ -842,7 +928,7 @@
                 <p>{{ $gameConfig['blurb'] }}</p>
             </div>
 
-            <div class="arc-game-panel">
+            <div class="arc-game-panel" id="arc-game-panel">
                 <div class="arc-game-top">
                     <div class="arc-game-title">
                         <span>{{ $gameConfig['emoji'] }}</span>
@@ -854,6 +940,7 @@
                         @if($best > 0)
                             <span>🏆 Best {{ number_format($best) }}</span>
                         @endif
+                        <button type="button" class="arc-fs-btn" id="arc-fs-btn" title="Toggle full screen">⛶ Full screen</button>
                     </div>
                 </div>
 
@@ -1302,6 +1389,8 @@
     var timerLabel = root.querySelector('#arc-timer-label');
     var scoreLabel = root.querySelector('#arc-score-label');
     var saveStatus = root.querySelector('#arc-save-status');
+    var panel = document.getElementById('arc-game-panel');
+    var fsBtn = document.getElementById('arc-fs-btn');
 
     var round = 0;
     var total = 0;
@@ -1330,6 +1419,128 @@
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(width * 5 / 8 * dpr);
         context.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+    }
+
+    var forceCssFullscreen = false;
+
+    function nativeFullscreenElement() {
+        return document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement || null;
+    }
+
+    function isFullscreen() {
+        return nativeFullscreenElement() === panel || forceCssFullscreen;
+    }
+
+    function updateFsButton() {
+        if (!fsBtn) {
+            return;
+        }
+
+        fsBtn.textContent = isFullscreen() ? '✕ Exit full screen' : '⛶ Full screen';
+        fsBtn.setAttribute('aria-pressed', isFullscreen() ? 'true' : 'false');
+    }
+
+    function applyFullscreenState(active) {
+        forceCssFullscreen = !!active;
+
+        if (panel) {
+            panel.classList.toggle('is-fullscreen', !!active);
+        }
+
+        updateFsButton();
+        fit();
+        setTimeout(fit, 60);
+        setTimeout(fit, 250);
+    }
+
+    function syncFullscreen() {
+        if (!panel) {
+            return;
+        }
+
+        var native = nativeFullscreenElement();
+
+        if (native === panel) {
+            panel.classList.add('is-fullscreen');
+            forceCssFullscreen = false;
+            updateFsButton();
+            fit();
+            setTimeout(fit, 60);
+            setTimeout(fit, 220);
+            return;
+        }
+
+        // Native fullscreen ended (for example via ESC). If we are not in
+        // CSS-fallback mode, leave fullscreen completely.
+        if (!native && !forceCssFullscreen) {
+            panel.classList.remove('is-fullscreen');
+            updateFsButton();
+            fit();
+            setTimeout(fit, 60);
+        }
+    }
+
+    function requestFullscreen() {
+        if (!panel) {
+            return;
+        }
+
+        // Always show the CSS fullscreen immediately so the button works
+        // even when native fullscreen is unavailable or denied.
+        applyFullscreenState(true);
+
+        if (nativeFullscreenElement() === panel) {
+            return;
+        }
+
+        var request = panel.requestFullscreen || panel.webkitRequestFullscreen || panel.msRequestFullscreen;
+
+        if (!request) {
+            return;
+        }
+
+        try {
+            var result = request.call(panel);
+
+            if (result && typeof result.then === 'function') {
+                result.catch(function () {
+                    // Native fullscreen was blocked; keep the CSS fallback.
+                    applyFullscreenState(true);
+                });
+            }
+        } catch (error) {
+            // Keep the CSS fallback.
+        }
+    }
+
+    function toggleFullscreen() {
+        if (!panel) {
+            return;
+        }
+
+        if (nativeFullscreenElement() === panel) {
+            var exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+
+            applyFullscreenState(false);
+
+            if (exit) {
+                try {
+                    var result = exit.call(document);
+                    if (result && typeof result.catch === 'function') {
+                        result.catch(function () {});
+                    }
+                } catch (error) {}
+            }
+
+            return;
+        }
+
+        if (forceCssFullscreen) {
+            applyFullscreenState(false);
+            return;
+        }
+
+        requestFullscreen();
     }
 
     function floatText(text, x, y, color) {
@@ -1538,6 +1749,7 @@
 
         root.querySelector('#arc-play').addEventListener('click', function () {
             sfx.whoosh();
+            requestFullscreen();
             startRound();
         });
     }
@@ -1824,6 +2036,44 @@
     function onResize() {
         fit();
     }
+
+    function handleFsToggle(event) {
+        if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        toggleFullscreen();
+    }
+
+    if (fsBtn) {
+        fsBtn.addEventListener('click', handleFsToggle);
+        fsBtn.addEventListener('pointerup', function (event) {
+            // Extra fallback for touch devices where click can be swallowed.
+            if (event.pointerType !== 'mouse') {
+                handleFsToggle(event);
+            }
+        });
+    }
+
+    document.addEventListener('click', function (event) {
+        var button = event.target && event.target.closest ? event.target.closest('#arc-fs-btn') : null;
+        if (button) {
+            handleFsToggle(event);
+        }
+    });
+
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    document.addEventListener('webkitfullscreenchange', syncFullscreen);
+    document.addEventListener('msfullscreenchange', syncFullscreen);
+    document.addEventListener('fullscreenerror', function () { applyFullscreenState(true); });
+    document.addEventListener('webkitfullscreenerror', function () { applyFullscreenState(true); });
+    document.addEventListener('keydown', function (event) {
+        if ((event.key === 'Escape' || event.key === 'Esc') && forceCssFullscreen && !nativeFullscreenElement()) {
+            event.preventDefault();
+            applyFullscreenState(false);
+        }
+    });
+    updateFsButton();
 
     function cleanup() {
         document.removeEventListener('keydown', onKeyDown);
