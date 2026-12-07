@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Student\Pages\AssignmentView;
+use App\Filament\Student\Pages\Arcade;
 use App\Filament\Student\Pages\Auth\RequestPasswordReset;
 use App\Filament\Student\Pages\Auth\ResetPassword;
 use App\Filament\Student\Pages\Auth\StudentLogin;
@@ -43,6 +44,7 @@ class StudentPanelProvider extends PanelProvider
             ])
             ->pages([
                 Dashboard::class,
+                Arcade::class,
                 LessonView::class,
                 AssignmentView::class,
                 QuizAttempt::class,

@@ -126,6 +126,25 @@
         .qa .qa-start-btn:disabled { background: #cbd5e1 !important; color: #94a3b8 !important; cursor: not-allowed; box-shadow: none; transform: none; }
 
         .qa .qa-cta-wrap { text-align: center; margin-top: 0.5rem; }
+
+        .qa .qa-playtime-note {
+            display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;
+            margin-top: 1.4rem; padding: 0.95rem 1.15rem;
+            background: linear-gradient(135deg, #f5f3ff, #eff6ff);
+            border: 2px solid #ddd6fe; border-radius: 1.1rem;
+        }
+        .qa .qa-playtime-icon { font-size: 1.8rem; line-height: 1; }
+        .qa .qa-playtime-note div { flex: 1 1 220px; display: flex; flex-direction: column; gap: 0.15rem; }
+        .qa .qa-playtime-note strong { color: #4c1d95; font-size: 1rem; font-weight: 900; }
+        .qa .qa-playtime-note span { color: #6b7280; font-size: 0.86rem; font-weight: 700; }
+        .qa .qa-playtime-link {
+            display: inline-flex; align-items: center; gap: 0.3rem;
+            background: linear-gradient(180deg, #8b5cf6, #6d28d9); color: #fff !important;
+            text-decoration: none; font-weight: 900; font-size: 0.85rem;
+            padding: 0.55rem 1rem; border-radius: 999px; box-shadow: 0 4px 0 #4c1d95;
+            white-space: nowrap;
+        }
+        .qa .qa-playtime-link:active { transform: translateY(3px); box-shadow: 0 1px 0 #4c1d95; }
         .qa .qa-sub-note { font-size: 0.88rem; color: #64748b; font-weight: 600; margin-top: 0.75rem; }
 
         .qa .qa-score-row { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
@@ -810,6 +829,17 @@
                         </p>
                     </div>
                 </div>
+
+                @if($tier === 'kids')
+                    <div class="qa-playtime-note">
+                        <span class="qa-playtime-icon">🎮</span>
+                        <div>
+                            <strong>Play time balance: {{ $playtimeMinutes }} min</strong>
+                            <span>{{ $passed ? 'Passing new quizzes earns 10 minutes of arcade time!' : 'Pass a quiz to earn 10 minutes of arcade play time.' }}</span>
+                        </div>
+                        <a href="{{ \App\Filament\Student\Pages\Arcade::getUrl() }}" class="qa-playtime-link">Go to Arcade →</a>
+                    </div>
+                @endif
 
                 <div class="qa-cta-wrap" style="margin-top: 1.6rem; display: flex; gap: 0.85rem; justify-content: center; flex-wrap: wrap;">
                     @if($canTryAgain)

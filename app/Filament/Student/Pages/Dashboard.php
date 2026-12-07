@@ -450,6 +450,11 @@ class Dashboard extends BaseDashboard
     protected function getViewData(): array
     {
         $user = auth()->user();
+        // Play time only appears on the kids dashboard, so skip the balance
+        // query entirely for junior and senior students.
+        $playtimeMinutes = ($this->tier === 'kids' && $this->student)
+            ? $this->student->playtimeBalanceMinutes()
+            : 0;
 
         // Notification queries are only needed when the notifications tab is
         // visible — skip them entirely on every other tab.
@@ -460,6 +465,7 @@ class Dashboard extends BaseDashboard
                 'activeContext' => $this->activeContext,
                 'allContexts' => $this->allContexts,
                 'firstName' => explode(' ', $this->profileName ?: 'Student')[0],
+                'playtimeMinutes' => $playtimeMinutes,
                 'notifications' => collect(),
                 'allNotificationsCount' => 0,
                 'notifStats' => [
@@ -542,6 +548,7 @@ class Dashboard extends BaseDashboard
             'activeContext' => $this->activeContext,
             'allContexts' => $this->allContexts,
             'firstName' => explode(' ', $this->profileName ?: 'Student')[0],
+            'playtimeMinutes' => $playtimeMinutes,
             'notifications' => $filtered->values(),
             'allNotificationsCount' => $allFormatted->count(),
             'notifStats' => [

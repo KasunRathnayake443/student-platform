@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ArcadePlaytimeService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -259,6 +260,10 @@ class QuizAttempt extends Model
                 'completed_at' => now(),
                 'status' => $status,
             ]);
+
+            if ($isPassed) {
+                app(ArcadePlaytimeService::class)->awardForPassedAttempt($this);
+            }
 
             return $this;
         });

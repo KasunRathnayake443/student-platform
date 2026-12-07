@@ -278,6 +278,30 @@ class Student extends Model
     }
 
     /**
+     * @return HasMany<PlaytimeTransaction, $this>
+     */
+    public function playtimeTransactions(): HasMany
+    {
+        return $this->hasMany(PlaytimeTransaction::class, 'student_id');
+    }
+
+    /**
+     * @return HasMany<ArcadeSession, $this>
+     */
+    public function arcadeSessions(): HasMany
+    {
+        return $this->hasMany(ArcadeSession::class, 'student_id');
+    }
+
+    /**
+     * The number of arcade minutes this student has available to play.
+     */
+    public function playtimeBalanceMinutes(): int
+    {
+        return max(0, (int) $this->playtimeTransactions()->sum('minutes'));
+    }
+
+    /**
      * Determine dashboard tier based on date_of_birth.
      * Returns: 'kids' | 'junior' | 'senior'
      */

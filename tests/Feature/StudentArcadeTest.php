@@ -1,0 +1,181 @@
+<?php
+
+use App\Filament\Student\Pages\Arcade;
+use App\Filament\Student\Pages\Dashboard;
+use App\Models\ArcadeSession;
+use App\Models\Quiz;
+use App\Models\QuizAttempt;
+use App\Models\Student;
+use App\Models\User;
+use App\Services\ArcadeGameCatalog;
+use App\Services\ArcadePlaytimeService;
+use Database\Seeders\PlatformSeeder;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->seed(PlatformSeeder::class);
+    Filament::setCurrentPanel(Filament::getPanel('student'));
+
+    $this->user = User::where('email', 'student9@example.com')->firstOrFail();
+    $this->student = Student::where('user_id', $this->user->getKey())->firstOrFail();
+});
+
+function passQuizFor(Student $student, Quiz $quiz, int $attemptNumber = 1): QuizAttempt
+{
+    $attempt = QuizAttempt::create([
+        'quiz_id' => $quiz->getKey(),
+        'student_id' => $student->getKey(),
+        'attempt_number' => $attemptNumber,
+        'started_at' => now()->subMinutes(5),
+        'expires_at' => now()->addMinutes(25),
+        'status' => 'in_progress',
+    ]);
+
+    foreach ($quiz->questions as $question) {
+        $correctOption = $question->options->firstWhere('is_correct', true);
+        $attempt->recordAnswer($question->getKey(), $correctOption->getKey());
+    }
+
+    $attempt->submit();
+
+    return $attempt->refresh();
+}
+
+test('passing a quiz awards ten minutes once per quiz', function () {
+    $student = $this->student;
+
+    $quizA = Quiz::with('questions.options')->firstOrFail();
+    $quizB = Quiz::with('questions.options')
+        ->whereKeyNot($quizA->getKey())
+        ->firstOrFail();
+
+    $attempt = passQuizFor($student, $quizA);
+
+    expect($attempt->is_passed)->toBeTrue()
+        ->and($student->playtimeBalanceMinutes())->toBe(10);
+
+    // Retaking and passing the same quiz must not farm more play time.
+    passQuizFor($student, $quizA, 2);
+
+    expect($student->playtimeBalanceMinutes())->toBe(10);
+
+    // A different passed quiz adds another ten minutes.
+    passQuizFor($student, $quizB);
+
+    expect($student->playtimeBalanceMinutes())->toBe(20);
+});
+
+test('an arcade game cannot start without enough play time', function () {
+    $component = Livewire::withQueryParams(['game' => 'bubbles'])
+        ->actingAs($this->user)
+        ->test(Arcade::class)
+        ->assertSet('gameConfig', null)
+        ->assertSee('need at least 2 minutes', false);
+
+    expect(ArcadeSession::query()->count())->toBe(0);
+});
+
+test('starting a game reserves play time and finishing it saves the score and refunds unused time', function () {
+    $student = $this->student;
+
+    app(ArcadePlaytimeService::class)->awardQuizMinutes($student->getKey(), 999, 'Test Quiz');
+
+    $component = Livewire::withQueryParams(['game' => 'bubbles'])
+        ->actingAs($this->user)
+        ->test(Arcade::class)
+        ->assertSee('Element Bubble Blaster');
+
+    $session = ArcadeSession::query()->firstOrFail();
+
+    expect($session->status)->toBe(ArcadeSession::STATUS_IN_PROGRESS)
+        ->and($session->reserved_minutes)->toBe(ArcadeGameCatalog::reservedMinutesFor(40))
+        ->and($student->fresh()->playtimeBalanceMinutes())->toBe(8);
+
+    $this->travel(20)->seconds();
+
+    $component
+        ->call('completeGame', 150, [60, 50, 40], 120)
+        ->assertSet('result.score', 150)
+        ->assertSee('Great game!');
+
+    $session->refresh();
+
+    expect($session->status)->toBe(ArcadeSession::STATUS_FINISHED)
+        ->and($session->score)->toBe(150)
+        ->and($session->rounds)->toBe([60, 50, 40])
+        ->and($session->used_minutes)->toBe(1)
+        ->and($session->finished_at)->not->toBeNull()
+        ->and($student->fresh()->playtimeBalanceMinutes())->toBe(9);
+});
+
+test('finishing the same session twice does not refund twice', function () {
+    $student = $this->student;
+
+    app(ArcadePlaytimeService::class)->awardQuizMinutes($student->getKey(), 999, 'Test Quiz');
+
+    $component = Livewire::withQueryParams(['game' => 'bubbles'])
+        ->actingAs($this->user)
+        ->test(Arcade::class);
+
+    $this->travel(20)->seconds();
+
+    $component->call('completeGame', 100, [50, 50, 0], 120);
+    $component->call('completeGame', 100, [50, 50, 0], 120);
+
+    expect($student->fresh()->playtimeBalanceMinutes())->toBe(9)
+        ->and(ArcadeSession::query()->count())->toBe(1);
+});
+
+test('the kids dashboard shows the play zone and play time balance', function () {
+    app(ArcadePlaytimeService::class)->awardQuizMinutes($this->student->getKey(), 999, 'Test Quiz');
+
+    Livewire::actingAs($this->user)
+        ->test(Dashboard::class)
+        ->assertSuccessful()
+        ->assertSee('Play Zone')
+        ->assertSee('Element Bubble Blaster')
+        ->assertSee('10 min');
+});
+
+test('only the first arcade game is available and reserved time matches its three rounds', function () {
+    $games = ArcadeGameCatalog::all();
+
+    expect($games)->toHaveCount(20)
+        ->and(array_keys(ArcadeGameCatalog::available()))->toBe(['bubbles'])
+        ->and($games['bubbles']['reserved_minutes'])->toBe(2);
+});
+
+test('the arcade route renders the catalog and the bubble game canvas', function () {
+    app(ArcadePlaytimeService::class)->awardQuizMinutes($this->student->getKey(), 999, 'Test Quiz');
+
+    $this->actingAs($this->user)
+        ->get('/student/arcade')
+        ->assertOk()
+        ->assertSee('Soorya Arcade')
+        ->assertSee('Element Bubble Blaster')
+        ->assertSee('Coming soon');
+
+    $this->actingAs($this->user)
+        ->get('/student/arcade?game=bubbles')
+        ->assertOk()
+        ->assertSee('arc-canvas', false)
+        ->assertSee('Element Bubble Blaster');
+
+    // The game reads its setup from a JSON data attribute. Blade escapes the
+    // attribute once for HTML, so it must decode back into valid JSON.
+    $html = $this->actingAs($this->user)
+        ->get('/student/arcade?game=bubbles')
+        ->getContent();
+
+    preg_match('/id="arcade-game-root"[^>]*data-config="([^"]*)"/s', $html, $matches);
+
+    $config = json_decode(html_entity_decode($matches[1] ?? '', ENT_QUOTES), true);
+
+    expect($config)->toBeArray()
+        ->and($config['key'] ?? null)->toBe('bubbles')
+        ->and($config['rounds'] ?? null)->toBe(3);
+});

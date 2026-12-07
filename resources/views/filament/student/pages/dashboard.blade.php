@@ -3340,6 +3340,11 @@
             <button wire:click="setTab('dashboard')" type="button" class="mobile-tab-pill {{ $activeTab === 'dashboard' ? 'active' : '' }}">
                 <span>📊</span><span>Dashboard</span>
             </button>
+            @if($tier === 'kids')
+                <a href="{{ \App\Filament\Student\Pages\Arcade::getUrl() }}" class="mobile-tab-pill" style="text-decoration:none;">
+                    <span>🎮</span><span>Arcade</span>
+                </a>
+            @endif
             <button wire:click="setTab('classes')" type="button" class="mobile-tab-pill {{ $activeTab === 'classes' ? 'active' : '' }}">
                 <span>📖</span><span>Classes</span>
             </button>
@@ -3392,6 +3397,12 @@
                         <span class="nav-icon">📊</span>
                         <span>Dashboard</span>
                     </button>
+                    @if($tier === 'kids')
+                        <a href="{{ \App\Filament\Student\Pages\Arcade::getUrl() }}" class="nav-link" style="text-decoration:none;">
+                            <span class="nav-icon">🎮</span>
+                            <span>Arcade</span>
+                        </a>
+                    @endif
                     <button wire:click="setTab('classes')" @click="mobileMenuOpen = false" type="button" class="nav-link {{ $activeTab === 'classes' ? 'active' : '' }}">
                         <span class="nav-icon">📖</span>
                         <span>My Classes</span>

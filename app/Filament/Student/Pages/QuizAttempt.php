@@ -7,6 +7,7 @@ use App\Models\QuizAttempt as QuizAttemptModel;
 use App\Models\QuizQuestion;
 use App\Models\QuizQuestionOption;
 use App\Models\Student;
+use App\Services\ArcadePlaytimeService;
 use App\Services\QuizAnalysisService;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
@@ -66,6 +67,8 @@ class QuizAttempt extends Page
     public bool $passed = false;
 
     public ?int $answeredCount = null;
+
+    public int $playtimeMinutes = 0;
 
     public string $notice = '';
 
@@ -238,6 +241,9 @@ class QuizAttempt extends Page
         $this->finalPercentage = $attempt->percentage !== null ? (float) $attempt->percentage : 0.0;
         $this->finalScore = $attempt->score !== null ? (float) $attempt->score : 0.0;
         $this->passed = (bool) $attempt->is_passed;
+        $this->playtimeMinutes = $this->student
+            ? app(ArcadePlaytimeService::class)->balance($this->student)
+            : 0;
         $this->answeredCount = $attempt->answers()
             ->whereNotNull('quiz_question_option_id')
             ->count();

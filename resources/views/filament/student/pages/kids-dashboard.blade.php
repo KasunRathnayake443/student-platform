@@ -378,6 +378,113 @@
     50% { transform: rotate(8deg); }
 }
 
+/* Arcade / play zone */
+.kids-arcade-section {
+    background: #fff;
+    border-radius: 2rem;
+    padding: 1.75rem 1.9rem;
+    border: 4px solid #ede9fe;
+    box-shadow: 0 8px 32px rgba(124, 58, 237, 0.12);
+}
+.kids-arcade-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+.kids-arcade-head .kids-section-title { margin-bottom: 0.3rem; }
+.kids-arcade-sub {
+    margin: 0;
+    color: #6b7280;
+    font-weight: 800;
+    font-size: 0.95rem;
+}
+.kids-playtime-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    color: #fff;
+    font-weight: 900;
+    font-size: 1.05rem;
+    padding: 0.65rem 1.2rem;
+    border-radius: 999px;
+    box-shadow: 0 10px 22px -12px rgba(79, 70, 229, 0.9);
+    white-space: nowrap;
+}
+.kids-playtime-badge.empty {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+}
+.kids-arcade-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+    margin-top: 1.2rem;
+}
+.kids-arcade-game,
+.kids-arcade-more {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    text-decoration: none;
+    border-radius: 1.35rem;
+    padding: 1rem 1.1rem;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.kids-arcade-game {
+    background: linear-gradient(135deg, #f5f3ff, #eff6ff);
+    border: 2px solid #ddd6fe;
+}
+.kids-arcade-game:hover {
+    transform: translateY(-3px);
+    border-color: #a78bfa;
+    box-shadow: 0 14px 26px -18px rgba(76, 29, 149, 0.7);
+}
+.kids-arcade-emoji {
+    font-size: 2.4rem;
+    line-height: 1;
+    flex: 0 0 auto;
+    filter: drop-shadow(0 6px 10px rgba(124, 58, 237, 0.2));
+}
+.kids-arcade-game h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 900;
+    color: #4c1d95;
+}
+.kids-arcade-game p {
+    margin: 0.2rem 0 0;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #6b7280;
+}
+.kids-arcade-play {
+    margin-left: auto;
+    flex: 0 0 auto;
+    background: linear-gradient(180deg, #8b5cf6, #6d28d9);
+    color: #fff;
+    font-weight: 900;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    padding: 0.5rem 0.85rem;
+    border-radius: 999px;
+    box-shadow: 0 4px 0 #4c1d95;
+}
+.kids-arcade-more {
+    justify-content: center;
+    background: #faf5ff;
+    border: 2px dashed #c4b5fd;
+    color: #6d28d9;
+    font-weight: 900;
+    font-size: 0.95rem;
+}
+.kids-arcade-more:hover {
+    background: #f5f3ff;
+    border-color: #8b5cf6;
+    transform: translateY(-2px);
+}
+
 /* Responsive fit */
 @media (max-width: 900px) {
     .kids-header { padding: 1.5rem 1.5rem 2rem; }
@@ -410,6 +517,12 @@
     .kids-mission-emoji { font-size: 2.5rem; }
     .kids-mission-name { font-size: 1.05rem; }
     .kids-no-missions { padding: 1.75rem 1rem; font-size: 1.05rem; }
+    .kids-arcade-section { padding: 1.25rem 1rem; border-radius: 1.5rem; }
+    .kids-arcade-row { grid-template-columns: 1fr; gap: 0.75rem; }
+    .kids-arcade-game { padding: 0.9rem; }
+    .kids-arcade-emoji { font-size: 2rem; }
+    .kids-arcade-game h3 { font-size: 0.98rem; }
+    .kids-playtime-badge { font-size: 0.92rem; padding: 0.5rem 1rem; }
     .kids-classes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
     .kids-class-tile { padding: 1.25rem 0.85rem; border-radius: 1.35rem; }
     .kids-class-emoji { font-size: 2.6rem; }
@@ -489,6 +602,38 @@
                     >⭐</span>
                 @endfor
                 <span class="kids-stars-count" x-text="filled + ' / 10'"></span>
+            </div>
+        </div>
+
+        {{-- 🎮 Play Zone --}}
+        @php
+            $arcadeMinutes = (int) ($playtimeMinutes ?? 0);
+            $bubbleGame = \App\Services\ArcadeGameCatalog::find('bubbles');
+            $canPlayArcade = $arcadeMinutes >= (int) ($bubbleGame['reserved_minutes'] ?? 1);
+        @endphp
+        <div class="kids-arcade-section">
+            <div class="kids-arcade-head">
+                <div>
+                    <div class="kids-section-title">🎮 Play Zone</div>
+                    <p class="kids-arcade-sub">Pass a quiz, earn 10 minutes of play time, then play Element Bubble Blaster!</p>
+                </div>
+                <div class="kids-playtime-badge {{ $arcadeMinutes < 1 ? 'empty' : '' }}">
+                    ⏱ {{ $arcadeMinutes }} min
+                </div>
+            </div>
+            <div class="kids-arcade-row">
+                <a href="{{ \App\Filament\Student\Pages\Arcade::getUrl(['game' => 'bubbles']) }}" class="kids-arcade-game">
+                    <div class="kids-arcade-emoji">🧪</div>
+                    <div>
+                        <h3>Element Bubble Blaster</h3>
+                        <p>{{ $canPlayArcade ? 'Chemistry · Ready to play!' : 'Pass a quiz to earn play time' }}</p>
+                    </div>
+                    <span class="kids-arcade-play">{{ $canPlayArcade ? 'PLAY' : '🔒' }}</span>
+                </a>
+                <a href="{{ \App\Filament\Student\Pages\Arcade::getUrl() }}" class="kids-arcade-more">
+                    <span>🗺️</span>
+                    <span>See all 20 games →</span>
+                </a>
             </div>
         </div>
 
