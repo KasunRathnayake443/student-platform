@@ -141,12 +141,56 @@ test('the kids dashboard shows the play zone and play time balance', function ()
         ->assertSee('10 min');
 });
 
-test('only the first arcade game is available and reserved time matches its three rounds', function () {
+test('the ported arcade games are available and reserved time matches their three rounds', function () {
     $games = ArcadeGameCatalog::all();
 
     expect($games)->toHaveCount(20)
-        ->and(array_keys(ArcadeGameCatalog::available()))->toBe(['bubbles'])
-        ->and($games['bubbles']['reserved_minutes'])->toBe(2);
+        ->and(array_keys(ArcadeGameCatalog::available()))->toBe(['bubbles', 'lander', 'ninja', 'flyer', 'immune'])
+        ->and($games['bubbles']['reserved_minutes'])->toBe(2)
+        ->and($games['lander']['reserved_minutes'])->toBe(3)
+        ->and($games['ninja']['reserved_minutes'])->toBe(2)
+        ->and($games['flyer']['reserved_minutes'])->toBe(3)
+        ->and($games['immune']['reserved_minutes'])->toBe(2);
+});
+
+test('every available game renders a playable canvas config that matches its catalog entry', function () {
+    foreach (range(1, 10) as $quizId) {
+        app(ArcadePlaytimeService::class)->awardQuizMinutes($this->student->getKey(), 1000 + $quizId, 'Test Quiz');
+    }
+
+    foreach (ArcadeGameCatalog::available() as $key => $game) {
+        $response = $this->actingAs($this->user)
+            ->get('/student/arcade?game='.$key)
+            ->assertOk()
+            ->assertSee('arc-canvas', false)
+            ->assertSee($game['title']);
+
+        preg_match('/id="arcade-game-root"[^>]*data-config="([^"]*)"/s', $response->getContent(), $matches);
+
+        $config = json_decode(html_entity_decode($matches[1] ?? '', ENT_QUOTES), true);
+
+        expect($config)->toBeArray()
+            ->and($config['key'] ?? null)->toBe($key)
+            ->and($config['rounds'] ?? null)->toBe(3)
+            ->and($config['seconds'] ?? null)->toBe($game['seconds']);
+    }
+});
+
+test('the arcade script defines every available game with the shared helpers', function () {
+    app(ArcadePlaytimeService::class)->awardQuizMinutes($this->student->getKey(), 999, 'Test Quiz');
+
+    $html = $this->actingAs($this->user)
+        ->get('/student/arcade?game=bubbles')
+        ->assertOk()
+        ->getContent();
+
+    expect($html)->toContain('function segDist')
+        ->toContain('function isPrime')
+        ->not->toContain('ARCADE_GAMES.');
+
+    foreach (array_keys(ArcadeGameCatalog::available()) as $key) {
+        expect($html)->toContain($key.': {');
+    }
 });
 
 test('the arcade route renders the catalog and the bubble game canvas', function () {

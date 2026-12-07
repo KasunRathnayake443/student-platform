@@ -1217,6 +1217,17 @@
         }
     }
 
+    function segDist(px, py, ax, ay, bx, by) {
+        var dx = bx - ax;
+        var dy = by - ay;
+        var l = dx * dx + dy * dy;
+        var t = l ? ((px - ax) * dx + (py - ay) * dy) / l : 0;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+    }
+
+    function isPrime(n) { if (n < 2) return false; for (var i = 2; i * i <= n; i++) { if (n % i === 0) return false; } return true; }
+
     var GAME_DEFS = {
         bubbles: {
             time: config.seconds || 40,
@@ -1356,7 +1367,154 @@
                     }
                 };
             }
-        }
+        },
+        lander: { time: 50, goal: 650, buttons: [{ k: "left", l: "◀" }, { k: "up", l: "🔥 THRUST" }, { k: "right", l: "▶" }], make(api, r) {
+  api.goal(["🌙 Land gently on the yellow pad! Keep your speed <b style='color:#4ade80'>GREEN</b>.", "Smaller pad, farther away…", "Tiny pad and a sideways drift — expert landing!"][r - 1]);
+  const pw = [170, 110, 80][r - 1];
+  const padX = r === 1 ? 315 : r === 2 ? api.rand(480, 620) : api.pick([api.rand(80, 180), api.rand(560, 660)]), padY = 430;
+  const pts = []; for (let x = 0; x <= 800; x += 40) pts.push([x, api.rand(385, 470)]);
+  for (let i = pts.length - 1; i >= 0; i--) if (pts[i][0] >= padX && pts[i][0] <= padX + pw) pts.splice(i, 1);
+  pts.push([padX, padY], [padX + pw, padY]); pts.sort((a, b) => a[0] - b[0]);
+  const groundAt = x => { for (let i = 0; i < pts.length - 1; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[i + 1]; if (x >= x1 && x <= x2) return x2 === x1 ? y1 : y1 + (y2 - y1) * (x - x1) / (x2 - x1); } return 470; };
+  const stars = [...Array(70)].map(() => [Math.random() * 800, Math.random() * 380, Math.random() * 1.6 + .4]);
+  const Lm = { x: r === 1 ? 400 : api.pick([140, 660]), y: 60, vx: 0, vy: 0, fuel: 100 }, drift = r === 3 ? api.pick([-9, 9]) : 0;
+  let done = false, crashed = false, thr = false, pd = 0;
+  return {
+    update(dt) {
+      if (done) return;
+      thr = (api.held("up") || api.held("space") || pd === 1) && Lm.fuel > 0;
+      let side = (api.held("left") || pd === 2) ? -1 : (api.held("right") || pd === 3) ? 1 : 0; if (Lm.fuel <= 0) side = 0;
+      Lm.vy += (36 - (thr ? 92 : 0)) * dt; Lm.vx += (side * 45 + drift) * dt;
+      if (thr) Lm.fuel -= 20 * dt; if (side) Lm.fuel -= 8 * dt; Lm.fuel = Math.max(0, Lm.fuel);
+      Lm.x += Lm.vx * dt; Lm.y += Lm.vy * dt;
+      if (Lm.x < 20) { Lm.x = 20; Lm.vx = 0; } if (Lm.x > 780) { Lm.x = 780; Lm.vx = 0; } if (Lm.y < 20) { Lm.y = 20; Lm.vy = Math.max(0, Lm.vy); }
+      const gy = Math.min(groundAt(Lm.x - 16), groundAt(Lm.x + 16));
+      if (Lm.y + 24 >= gy) {
+        done = true; const onPad = Lm.x - 16 >= padX && Lm.x + 16 <= padX + pw, soft = Lm.vy < 55 && Math.abs(Lm.vx) < 35;
+        if (onPad && soft) { Lm.y = padY - 24; api.add(100 + Math.round(Lm.fuel * 1.5) + Math.round(api.timeLeft * 2), Lm.x, Lm.y - 70, "THE EAGLE HAS LANDED!"); api.pop(Lm.x, Lm.y, "#fde047", 30); api.later(1000, () => api.end(0, "🌙 Perfect landing! Fuel left: " + Math.round(Lm.fuel) + "%")); }
+        else { crashed = true; api.pop(Lm.x, Lm.y, "#f97316", 45); api.cut(0, Lm.x, Lm.y - 50, onPad ? "💥 Too fast!" : "💥 Missed the pad!"); api.later(1100, () => api.end(0, onPad ? "💥 Too fast — the landing legs crumpled! Try a gentler touchdown." : "💥 You missed the landing pad! Steer with ◀ ▶.")); }
+      }
+    },
+    timeMsg: () => "⏱ Out of time — Mission Control called you home!",
+    down(x) { pd = x < 220 ? 2 : x > 580 ? 3 : 1; }, up() { pd = 0; },
+    draw(g) {
+      api.bg("#020617", "#1e1b4b"); stars.forEach(s => api.circle(s[0], s[1], s[2], "#fff"));
+      api.emoji("🌍", 720, 70, 54);
+      g.beginPath(); g.moveTo(0, 500); pts.forEach(p => g.lineTo(p[0], p[1])); g.lineTo(800, 500); g.closePath(); g.fillStyle = "#6b7280"; g.fill(); g.strokeStyle = "#d1d5db"; g.lineWidth = 2; g.stroke();
+      api.rrect(padX, padY - 4, pw, 8, 3, "#facc15"); api.circle(padX + 4, padY - 8, 4, Date.now() % 600 < 300 ? "#ef4444" : "#7f1d1d"); api.circle(padX + pw - 4, padY - 8, 4, Date.now() % 600 < 300 ? "#ef4444" : "#7f1d1d");
+      if (!crashed) {
+        g.save(); g.translate(Lm.x, Lm.y);
+        if (thr && !done) { g.fillStyle = "#f97316"; g.beginPath(); g.moveTo(-8, 12); g.lineTo(8, 12); g.lineTo(0, 30 + Math.random() * 18); g.fill(); }
+        g.strokeStyle = "#e5e7eb"; g.lineWidth = 3; g.beginPath(); g.moveTo(-10, 10); g.lineTo(-18, 24); g.moveTo(10, 10); g.lineTo(18, 24); g.stroke();
+        api.rrect(-15, -6, 30, 18, 4, "#fbbf24", "#92400e", 2); api.rrect(-11, -22, 22, 18, 6, "#e5e7eb", "#475569", 2); api.circle(0, -13, 5, "#38bdf8");
+        g.restore();
+      }
+      const safe = Lm.vy < 55 && Math.abs(Lm.vx) < 35;
+      api.rrect(16, 70, 200, 70, 12, "#0008");
+      api.text("Speed " + Math.round(Math.hypot(Lm.vx, Lm.vy)), 30, 92, 18, safe ? "#4ade80" : "#f87171", "left");
+      api.text("Fuel", 30, 120, 16, "#fff", "left"); api.rrect(80, 112, 120, 14, 7, "#334155"); api.rrect(80, 112, 1.2 * Lm.fuel, 14, 7, Lm.fuel < 25 ? "#ef4444" : "#22c55e");
+      if (drift) api.text("Drift " + (drift > 0 ? "→" : "←"), 690, 130, 18, "#fde047");
+    }
+  };
+} },
+        ninja: { time: 40, goal: 650, make(api, r) {
+  const rule = [n => n % 2 === 0, n => n % 3 === 0, isPrime][r - 1];
+  const not = ["is odd!", "is not a multiple of 3", "is not prime"][r - 1];
+  api.goal("🔪 Swipe to slice only the <b>" + ["EVEN numbers", "MULTIPLES OF 3", "PRIME numbers"][r - 1] + "</b>!");
+  const FR = ["🍉", "🍊", "🍎", "🍍", "🥥", "🍋", "🍑"];
+  let F = [], H = [], sp = .3, trail = [], lp = null;
+  const spawn = () => { const n = r === 3 ? api.ri(2, 40) : api.ri(1, r === 1 ? 20 : 36); F.push({ x: api.rand(120, 680), y: 540, vx: api.rand(-90, 90), vy: -api.rand(560, 680), n, e: api.pick(FR), r: 42, rot: 0, vr: api.rand(-2, 2) }); };
+  return {
+    update(dt) {
+      sp -= dt; if (sp <= 0) { sp = api.rand(.6, 1) - r * .08; spawn(); if (Math.random() < .3 + r * .1) spawn(); }
+      [F, H].forEach(A => A.forEach(f => { f.vy += 600 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt; }));
+      F = F.filter(f => f.y < 600); H = H.filter(f => f.y < 600);
+      trail.forEach(t => t.l -= dt * 3); trail = trail.filter(t => t.l > 0);
+    },
+    down(x, y) { lp = [x, y]; trail.push({ x, y, l: 1 }); },
+    move(x, y, d) {
+      if (!d || !lp) return; trail.push({ x, y, l: 1 });
+      for (let i = F.length - 1; i >= 0; i--) {
+        const f = F[i]; if (segDist(f.x, f.y, lp[0], lp[1], x, y) > f.r) continue;
+        F.splice(i, 1); H.push(Object.assign({}, f, { vx: -130, vy: f.vy - 80, vr: -4, side: -1 }), Object.assign({}, f, { vx: 130, vy: f.vy - 80, vr: 4, side: 1 }));
+        if (rule(f.n)) { api.add(10, f.x, f.y - 40, "✂ " + f.n); api.pop(f.x, f.y, "#fde047", 14); } else { api.cut(15, f.x, f.y - 40, f.n + " " + not); api.pop(f.x, f.y, "#f87171", 10); }
+      }
+      lp = [x, y];
+    },
+    up() { lp = null; },
+    draw(g) {
+      api.bg("#7c2d12", "#431407"); g.fillStyle = "#ffffff08"; for (let y = 0; y < 500; y += 50) g.fillRect(0, y, 800, 25);
+      F.forEach(f => { api.emoji(f.e, f.x, f.y, 84, f.rot); api.text(String(f.n), f.x, f.y + 2, 38, "#fff", "center", "#000"); });
+      H.forEach(h => { g.save(); g.translate(h.x, h.y); g.rotate(h.rot); g.beginPath(); g.rect(h.side < 0 ? -60 : 0, -60, 60, 120); g.clip(); api.emoji(h.e, 0, 0, 84); g.restore(); });
+      if (trail.length > 1) { g.strokeStyle = "#fff"; g.lineCap = "round"; for (let i = 1; i < trail.length; i++) { g.globalAlpha = trail[i].l; g.lineWidth = 8 * trail[i].l; g.beginPath(); g.moveTo(trail[i - 1].x, trail[i - 1].y); g.lineTo(trail[i].x, trail[i].y); g.stroke(); } g.globalAlpha = 1; }
+    }
+  };
+} },
+        flyer: { time: 45, goal: 650, buttons: [{ k: "up", l: "⬆ LIFT" }], make(api, r) {
+  const gapH = [200, 170, 150][r - 1], spd = [150, 170, 190][r - 1], target = [37, 100, 260][r - 1];
+  api.goal(["✈️ Tap to keep the Wright Flyer up! Beat Orville’s first flight: <b>37 m</b>", "Fly through the gaps — aim for <b>100 m</b>!", "Wilbur flew <b>260 m</b> that same day — can you?"][r - 1]);
+  let y = 220, vy = 0, dist = 0, cols = [], nextC = 320, crashed = false, beat = false, banked = 0, prop = 0;
+  const flap = () => { if (crashed) return; vy = -230; api.sfx.tap(); };
+  function crash() { crashed = true; api.pop(140, y, "#f97316", 30); api.cut(0, 160, y - 40, "💥 Crash!"); api.later(900, () => api.end(0, "💥 Crashed after " + Math.floor(dist) + " m" + (beat ? " — but you beat the record! 🏆" : ". Try again next round!"))); }
+  return {
+    update(dt) {
+      prop += dt * 40; if (crashed) { vy += 600 * dt; y = Math.min(470, y + vy * dt); return; }
+      vy += 520 * dt; y += vy * dt; const dx = spd * dt; dist += dx / 8;
+      const m = Math.floor(dist); if (m > banked) { api.addQuiet(m - banked); banked = m; }
+      if (!beat && dist >= target) { beat = true; api.add(50, 200, 120, "🏆 " + target + " m!"); banner("🏆 " + target + " m RECORD!"); }
+      cols.forEach(c => { c.x -= dx; if (!c.p && c.x + c.w < 120) { c.p = true; api.add(5, 140, y - 30); } });
+      nextC -= dx; if (nextC <= 0) { nextC = api.rand(240, 310); cols.push({ x: 820, gy: api.rand(60, 440 - gapH), w: 64, p: false }); }
+      cols = cols.filter(c => c.x > -90);
+      if (y > 448 || y < 8) return crash();
+      for (const c of cols) if (140 + 22 > c.x && 140 - 22 < c.x + c.w && (y - 12 < c.gy || y + 12 > c.gy + gapH)) return crash();
+    },
+    timeMsg: () => "🛬 Safe landing after " + Math.floor(dist) + " m!" + (beat ? " Record beaten! 🏆" : ""),
+    press(k) { if (k === "up" || k === "space") flap(); }, down() { flap(); },
+    draw(g) {
+      api.bg("#7dd3fc", "#e0f2fe");
+      g.fillStyle = "#fde68a"; g.beginPath(); g.moveTo(0, 500); for (let x = 0; x <= 800; x += 20) g.lineTo(x, 465 + Math.sin((x + dist * 8) / 60) * 8); g.lineTo(800, 500); g.fill();
+      cols.forEach(c => { api.rrect(c.x, -20, c.w, c.gy + 20, 18, "#475569", "#1e293b", 3); api.emoji("⛈️", c.x + c.w / 2, c.gy - 22, 34); api.rrect(c.x - 6, c.gy + gapH, c.w + 12, 520, 30, "#d97706", "#92400e", 3); api.emoji("🐦", c.x + c.w / 2, c.gy + gapH + 26, 26); });
+      g.save(); g.translate(140, y); g.rotate(Math.max(-.4, Math.min(.6, vy / 600)));
+      api.rrect(-34, -16, 68, 6, 2, "#f5f5f4", "#57534e", 2); api.rrect(-34, 4, 68, 6, 2, "#f5f5f4", "#57534e", 2);
+      g.strokeStyle = "#57534e"; g.lineWidth = 2; [-26, 0, 26].forEach(x => { g.beginPath(); g.moveTo(x, -10); g.lineTo(x, 4); g.stroke(); });
+      api.rrect(-6, -6, 30, 10, 3, "#a16207"); api.circle(-38, -3, 3, "#57534e");
+      g.save(); g.translate(-40, -3); g.scale(1, Math.abs(Math.sin(prop))); api.rrect(-2, -14, 4, 28, 2, "#78350f"); g.restore();
+      api.emoji("🧑", 6, -14, 18); g.restore();
+      api.rrect(560, 14, 224, 40, 12, "#0007"); api.text(Math.floor(dist) + " m  /  " + target + " m", 672, 34, 22, beat ? "#fde047" : "#fff");
+    }
+  };
+} },
+        immune: { time: 40, goal: 650, make(api, r) {
+  api.goal(["🦠 Tap the <b>GERMS</b> — never the red blood cells!", "Viruses split in two halfway — stop them early!", "Armoured germs 🛡 need <b>two taps</b>!"][r - 1]);
+  let E = [], sp = 0;
+  return {
+    update(dt) {
+      sp -= dt;
+      if (sp <= 0) { sp = Math.max(.35, .8 - r * .12); const germ = Math.random() < .55; E.push({ x: -40, y: api.rand(110, 440), vx: api.rand(70, 110) + r * 20, germ, kind: germ ? (Math.random() < .5 ? "bac" : "vir") : "rbc", hp: germ && r === 3 && Math.random() < .4 ? 2 : 1, s: germ ? 30 : 34, rot: Math.random() * 6, split: false }); }
+      const add = [];
+      E.forEach(e => { e.x += e.vx * dt; e.rot += dt * (e.germ ? 2 : .6); if (r >= 2 && e.kind === "vir" && !e.split && e.x > 400) { e.split = true; e.s = 24; add.push(Object.assign({}, e, { y: e.y + 26, vx: e.vx * 1.1 })); e.y -= 20; } });
+      E = E.concat(add).filter(e => { if (e.x > 840) { if (e.germ) api.cut(5, 740, e.y, "infection!"); return false; } return true; });
+    },
+    down(x, y) {
+      for (let i = E.length - 1; i >= 0; i--) {
+        const e = E[i]; if (Math.hypot(x - e.x, y - e.y) > e.s + 10) continue;
+        if (!e.germ) { api.cut(15, e.x, e.y, "That’s a red blood cell!"); api.pop(e.x, e.y, "#ef4444", 8); E.splice(i, 1); }
+        else { e.hp--; if (e.hp <= 0) { api.add(10, e.x, e.y); api.pop(e.x, e.y, "#86efac", 16); E.splice(i, 1); } else { api.sfx.tap(); api.pop(e.x, e.y, "#fff", 6); } }
+        return;
+      }
+    },
+    draw(g) {
+      api.bg("#450a0a", "#7f1d1d"); api.rrect(0, 80, 800, 380, 0, "#991b1b"); g.fillStyle = "#7f1d1d"; g.fillRect(0, 70, 800, 14); g.fillRect(0, 456, 800, 14);
+      E.forEach(e => {
+        if (e.kind === "rbc") { api.circle(e.x, e.y, e.s, "#dc2626"); api.circle(e.x, e.y, e.s * .5, "#b91c1c"); g.strokeStyle = "#fca5a5"; g.lineWidth = 2; g.beginPath(); g.arc(e.x, e.y, e.s, 0, 6.28); g.stroke(); }
+        else if (e.kind === "bac") api.emoji("🦠", e.x, e.y, e.s * 2.1, e.rot * .3);
+        else { g.save(); g.translate(e.x, e.y); g.rotate(e.rot); g.strokeStyle = "#a3e635"; g.lineWidth = 4; for (let k = 0; k < 10; k++) { const a = k * .628; g.beginPath(); g.moveTo(Math.cos(a) * e.s * .7, Math.sin(a) * e.s * .7); g.lineTo(Math.cos(a) * e.s * 1.15, Math.sin(a) * e.s * 1.15); g.stroke(); api.circle(Math.cos(a) * e.s * 1.15, Math.sin(a) * e.s * 1.15, 4, "#d9f99d"); } api.circle(0, 0, e.s * .75, "#65a30d"); g.restore(); }
+        if (e.hp > 1) { g.strokeStyle = "#e5e7eb"; g.lineWidth = 4; g.beginPath(); g.arc(e.x, e.y, e.s + 8, 0, 6.28); g.stroke(); }
+      });
+      api.emoji("🛡️", 760, 40, 34); api.text("Your body", 680, 40, 18, "#fecaca");
+    }
+  };
+} }
     };
 
     var definition = GAME_DEFS[config.key];

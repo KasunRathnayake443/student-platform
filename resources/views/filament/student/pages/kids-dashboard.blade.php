@@ -615,7 +615,7 @@
             <div class="kids-arcade-head">
                 <div>
                     <div class="kids-section-title">🎮 Play Zone</div>
-                    <p class="kids-arcade-sub">Pass a quiz, earn 10 minutes of play time, then play Element Bubble Blaster!</p>
+                    <p class="kids-arcade-sub">Pass a quiz, earn 10 minutes of play time, then jump into the arcade!</p>
                 </div>
                 <div class="kids-playtime-badge {{ $arcadeMinutes < 1 ? 'empty' : '' }}">
                     ⏱ {{ $arcadeMinutes }} min
@@ -632,7 +632,7 @@
                 </a>
                 <a href="{{ \App\Filament\Student\Pages\Arcade::getUrl() }}" class="kids-arcade-more">
                     <span>🗺️</span>
-                    <span>See all 20 games →</span>
+                    <span>Open the arcade →</span>
                 </a>
             </div>
         </div>

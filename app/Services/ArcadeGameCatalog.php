@@ -69,7 +69,7 @@ class ArcadeGameCatalog
                 'goal' => $goal,
                 'rounds' => self::ROUNDS_PER_GAME,
                 'reserved_minutes' => self::reservedMinutesFor($seconds),
-                'available' => $key === 'bubbles',
+                'available' => in_array($key, ['bubbles', 'lander', 'ninja', 'flyer', 'immune'], true),
             ];
         }
 
