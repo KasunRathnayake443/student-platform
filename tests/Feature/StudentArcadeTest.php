@@ -145,12 +145,32 @@ test('the ported arcade games are available and reserved time matches their thre
     $games = ArcadeGameCatalog::all();
 
     expect($games)->toHaveCount(20)
-        ->and(array_keys(ArcadeGameCatalog::available()))->toBe(['bubbles', 'lander', 'ninja', 'flyer', 'immune'])
+        ->and(array_keys(ArcadeGameCatalog::available()))->toBe([
+            'bubbles', 'lander', 'ninja', 'flyer', 'immune',
+            'stacker', 'circuit', 'runner', 'sling', 'floatsink',
+            'ocean', 'trebuchet', 'monsoon', 'planets', 'morse',
+            'lever', 'pizza', 'ice', 'bee', 'memory',
+        ])
         ->and($games['bubbles']['reserved_minutes'])->toBe(2)
         ->and($games['lander']['reserved_minutes'])->toBe(3)
         ->and($games['ninja']['reserved_minutes'])->toBe(2)
         ->and($games['flyer']['reserved_minutes'])->toBe(3)
-        ->and($games['immune']['reserved_minutes'])->toBe(2);
+        ->and($games['immune']['reserved_minutes'])->toBe(2)
+        ->and($games['stacker']['reserved_minutes'])->toBe(3)
+        ->and($games['circuit']['reserved_minutes'])->toBe(3)
+        ->and($games['runner']['reserved_minutes'])->toBe(3)
+        ->and($games['sling']['reserved_minutes'])->toBe(3)
+        ->and($games['floatsink']['reserved_minutes'])->toBe(2)
+        ->and($games['ocean']['reserved_minutes'])->toBe(3)
+        ->and($games['trebuchet']['reserved_minutes'])->toBe(3)
+        ->and($games['monsoon']['reserved_minutes'])->toBe(3)
+        ->and($games['planets']['reserved_minutes'])->toBe(3)
+        ->and($games['morse']['reserved_minutes'])->toBe(3)
+        ->and($games['lever']['reserved_minutes'])->toBe(4)
+        ->and($games['pizza']['reserved_minutes'])->toBe(3)
+        ->and($games['ice']['reserved_minutes'])->toBe(3)
+        ->and($games['bee']['reserved_minutes'])->toBe(2)
+        ->and($games['memory']['reserved_minutes'])->toBe(3);
 });
 
 test('every available game renders a playable canvas config that matches its catalog entry', function () {
@@ -200,8 +220,10 @@ test('the arcade route renders the catalog and the bubble game canvas', function
         ->get('/student/arcade')
         ->assertOk()
         ->assertSee('Soorya Arcade')
+        ->assertSee('Ready to play')
         ->assertSee('Element Bubble Blaster')
-        ->assertSee('Coming soon');
+        ->assertSee('Ocean Food Chain')
+        ->assertSee('Inventor Match');
 
     $this->actingAs($this->user)
         ->get('/student/arcade?game=bubbles')
