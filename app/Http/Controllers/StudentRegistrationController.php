@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\StudentRegistration;
 use App\Services\PlatformSettings;
+use App\Services\StudentRegistrationMailer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -65,7 +66,7 @@ final class StudentRegistrationController
             ? $request->file('receipt')->store('student-registration-receipts', 'public')
             : null;
 
-        StudentRegistration::query()->create([
+        $registration = StudentRegistration::query()->create([
             'full_name' => $validated['full_name'],
             'institution' => $validated['institution'],
             'grade' => $validated['grade'],
@@ -79,6 +80,8 @@ final class StudentRegistrationController
             'receipt_path' => $receiptPath,
             'status' => StudentRegistration::STATUS_PENDING,
         ]);
+
+        app(StudentRegistrationMailer::class)->sendConfirmation($registration);
 
         return redirect()
             ->route('student.registration')

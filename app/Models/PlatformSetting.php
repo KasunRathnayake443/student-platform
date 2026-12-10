@@ -27,6 +27,17 @@ class PlatformSetting extends Model
         'mcash_merchant_id',
         'registration_languages',
         'registration_grades',
+        'registration_email_enabled',
+        'registration_email_subject',
+        'registration_email_from_name',
+        'registration_email_from_address',
+        'registration_email_reply_to',
+        'registration_mail_host',
+        'registration_mail_port',
+        'registration_mail_username',
+        'registration_mail_password',
+        'registration_mail_encryption',
+        'registration_email_body',
         'facebook_url',
         'youtube_url',
         'tiktok_url',
@@ -46,10 +57,14 @@ class PlatformSetting extends Model
         'registration_fee' => 'decimal:2',
         'registration_languages' => 'array',
         'registration_grades' => 'array',
+        'registration_email_enabled' => 'boolean',
+        'registration_mail_password' => 'encrypted',
+        'registration_mail_port' => 'integer',
     ];
 
     protected $hidden = [
         'mail_password',
+        'registration_mail_password',
     ];
 
     public static function settings(): static

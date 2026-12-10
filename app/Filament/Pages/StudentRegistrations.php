@@ -5,12 +5,16 @@ namespace App\Filament\Pages;
 use App\Models\PlatformSetting;
 use App\Models\StudentRegistration;
 use App\Services\PlatformSettings as PlatformSettingsService;
+use App\Services\StudentRegistrationMailer;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
@@ -70,6 +74,16 @@ class StudentRegistrations extends Page implements HasTable
             'mcash_merchant_id' => $record->mcash_merchant_id,
             'registration_languages' => $record->registration_languages ?? PlatformSettingsService::registrationLanguages(),
             'registration_grades' => $record->registration_grades ?? PlatformSettingsService::registrationGrades(),
+            'registration_email_enabled' => (bool) ($record->registration_email_enabled ?? true),
+            'registration_email_subject' => $record->registration_email_subject,
+            'registration_email_from_name' => $record->registration_email_from_name,
+            'registration_email_from_address' => $record->registration_email_from_address,
+            'registration_email_reply_to' => $record->registration_email_reply_to,
+            'registration_email_body' => $record->registration_email_body,
+            'registration_mail_host' => $record->registration_mail_host,
+            'registration_mail_port' => $record->registration_mail_port,
+            'registration_mail_username' => $record->registration_mail_username,
+            'registration_mail_encryption' => $record->registration_mail_encryption,
         ]);
     }
 
@@ -305,6 +319,98 @@ class StudentRegistrations extends Page implements HasTable
                     ])
                     ->columns(2)
                     ->columnSpanFull(),
+
+                Section::make('Registration Confirmation Email')
+                    ->description('When a student submits the registration form, a confirmation email is sent to the address they entered. These emails use their own dedicated SMTP account below and never use the platform email settings.')
+                    ->schema([
+                        Toggle::make('registration_email_enabled')
+                            ->label('Send a confirmation email to students')
+                            ->default(true)
+                            ->helperText('Turn this off to stop sending confirmation emails for new registrations.')
+                            ->columnSpanFull(),
+
+                        TextInput::make('registration_email_from_address')
+                            ->label('From Email Address')
+                            ->email()
+                            ->maxLength(255)
+                            ->placeholder('registrations@example.com')
+                            ->helperText('The address students see as the sender. Defaults to the platform contact email when blank.'),
+
+                        TextInput::make('registration_email_from_name')
+                            ->label('From Name')
+                            ->maxLength(255)
+                            ->placeholder('BeeSmart Admissions')
+                            ->helperText('The sender name shown in the student inbox.'),
+
+                        TextInput::make('registration_email_reply_to')
+                            ->label('Reply-To Email Address')
+                            ->email()
+                            ->maxLength(255)
+                            ->placeholder('hello@example.com')
+                            ->helperText('Optional. Where student replies are directed.'),
+
+                        TextInput::make('registration_email_subject')
+                            ->label('Email Subject')
+                            ->maxLength(255)
+                            ->placeholder('We received your registration request')
+                            ->helperText('Leave blank to use the default subject.')
+                            ->columnSpanFull(),
+
+                        Textarea::make('registration_email_body')
+                            ->label('Email Message')
+                            ->rows(7)
+                            ->maxLength(5000)
+                            ->placeholder('Hi {first_name}, thank you for registering with {platform_name}…')
+                            ->helperText('Leave blank to use the default message. Use {name}, {first_name}, {email}, {phone}, {institution}, {grade}, {language}, {reference} and {platform_name} to insert student details.')
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
+
+                Section::make('Registration Email SMTP Account')
+                    ->description('A separate SMTP account used only for student registration emails. It is independent of the platform password-reset email settings.')
+                    ->schema([
+                        TextInput::make('registration_mail_host')
+                            ->label('SMTP Host')
+                            ->maxLength(255)
+                            ->placeholder('smtp.example.com'),
+
+                        TextInput::make('registration_mail_port')
+                            ->label('SMTP Port')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(65535)
+                            ->placeholder('587'),
+
+                        Select::make('registration_mail_encryption')
+                            ->label('Encryption')
+                            ->options([
+                                'tls' => 'TLS (usually port 587)',
+                                'ssl' => 'SSL (usually port 465)',
+                                'none' => 'None',
+                            ])
+                            ->placeholder('Choose encryption'),
+
+                        TextInput::make('registration_mail_username')
+                            ->label('SMTP Username')
+                            ->maxLength(255)
+                            ->placeholder('registrations@example.com'),
+
+                        TextInput::make('registration_mail_password')
+                            ->label('SMTP Password or App Password')
+                            ->password()
+                            ->revealable()
+                            ->autocomplete('new-password')
+                            ->formatStateUsing(fn (): ?string => null)
+                            ->dehydrated(fn (?string $state): bool => filled($state))
+                            ->nullable()
+                            ->maxLength(1024)
+                            ->helperText('Stored encrypted. Leave blank to keep the current password.')
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
             ])
             ->statePath('data');
     }
@@ -335,7 +441,9 @@ class StudentRegistrations extends Page implements HasTable
     {
         $data = $this->form->getState();
 
-        PlatformSetting::settings()->update([
+        $settings = PlatformSetting::settings();
+
+        $settings->update([
             'registration_fee' => $data['registration_fee'] ?? null,
             'bank_name' => $data['bank_name'] ?? null,
             'bank_account_name' => $data['bank_account_name'] ?? null,
@@ -347,7 +455,23 @@ class StudentRegistrations extends Page implements HasTable
             'mcash_merchant_id' => $data['mcash_merchant_id'] ?? null,
             'registration_languages' => $data['registration_languages'] ?? null,
             'registration_grades' => $data['registration_grades'] ?? null,
+            'registration_email_enabled' => (bool) ($data['registration_email_enabled'] ?? true),
+            'registration_email_subject' => $data['registration_email_subject'] ?? null,
+            'registration_email_from_name' => $data['registration_email_from_name'] ?? null,
+            'registration_email_from_address' => $data['registration_email_from_address'] ?? null,
+            'registration_email_reply_to' => $data['registration_email_reply_to'] ?? null,
+            'registration_email_body' => $data['registration_email_body'] ?? null,
+            'registration_mail_host' => $data['registration_mail_host'] ?? null,
+            'registration_mail_port' => $data['registration_mail_port'] ?? null,
+            'registration_mail_username' => $data['registration_mail_username'] ?? null,
+            'registration_mail_encryption' => $data['registration_mail_encryption'] ?? null,
         ]);
+
+        if (filled($data['registration_mail_password'] ?? null)) {
+            $settings->forceFill([
+                'registration_mail_password' => $data['registration_mail_password'],
+            ])->save();
+        }
 
         PlatformSettingsService::flushCache();
 
@@ -355,5 +479,61 @@ class StudentRegistrations extends Page implements HasTable
             ->title('Registration settings saved.')
             ->success()
             ->send();
+    }
+
+    /**
+     * @return array<int, Action>
+     */
+    protected function getHeaderActions(): array
+    {
+        return [
+            $this->getSendTestEmailAction(),
+        ];
+    }
+
+    protected function getSendTestEmailAction(): Action
+    {
+        return Action::make('sendTestRegistrationEmail')
+            ->label('Send Test Email')
+            ->icon('heroicon-o-envelope')
+            ->color('gray')
+            ->modalHeading('Send Test Registration Email')
+            ->modalDescription('Sends a sample registration confirmation using the saved dedicated SMTP account. Save your changes first.')
+            ->form([
+                TextInput::make('recipient')
+                    ->label('Recipient Email')
+                    ->email()
+                    ->required()
+                    ->maxLength(255)
+                    ->default(fn (): string => (string) auth()->user()?->email)
+                    ->helperText('The message is sent immediately and is not stored.'),
+            ])
+            ->modalSubmitActionLabel('Send Test')
+            ->action(function (array $data): void {
+                $mailer = app(StudentRegistrationMailer::class);
+
+                if (! $mailer->isConfigured()) {
+                    Notification::make()
+                        ->title('The registration email SMTP account is incomplete.')
+                        ->body('Fill in the From Email Address, SMTP Host, Port, Encryption, Username and Password, then save before testing.')
+                        ->warning()
+                        ->send();
+
+                    return;
+                }
+
+                $sent = $mailer->sendTest((string) ($data['recipient'] ?? ''));
+
+                $notification = Notification::make()
+                    ->title($sent ? 'Test email sent.' : 'The test email could not be sent.');
+
+                if ($sent) {
+                    $notification->success();
+                } else {
+                    $notification->danger()->body('Check the dedicated registration email SMTP settings and try again.');
+                }
+
+                $notification->send();
+            });
     }
 }
