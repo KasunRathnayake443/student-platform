@@ -1280,42 +1280,53 @@
             goal: config.goal || 650,
             make: function (api, r) {
                 var named = Object.keys(EL_NAME);
-                var targets = r === 1 ? named : r === 2 ? NOBLE : METALS;
-                // Round 1 is "spot the real element", so every non-target is a
-                // fake symbol. Rounds 2 and 3 use real but wrong-category
-                // elements alongside the fakes.
-                var distractors = r === 1
-                    ? []
-                    : r === 2
-                        ? named.filter(function (symbol) { return NOBLE.indexOf(symbol) < 0; })
-                        : NONMETALS.concat(NOBLE);
-                var why = r === 1 ? 'is NOT an element!' : r === 2 ? 'is not a noble gas' : 'is not a metal';
+                var roundPlans = [
+                    { goal: '🎯 Shoot only <b>REAL element</b> symbols — fakes cost points!', targets: named, distractors: [], why: 'is NOT an element!', fakeOnly: true },
+                    { goal: '🎯 Shoot only the <b>NOBLE GASES</b>: He · Ne · Ar · Kr · Xe · Rn', targets: NOBLE, distractors: named.filter(function (symbol) { return NOBLE.indexOf(symbol) < 0; }), why: 'is not a noble gas' },
+                    { goal: '🎯 Shoot only the <b>METALS</b> — Na, K, Fe, Cu, Au…', targets: METALS, distractors: NONMETALS.concat(NOBLE), why: 'is not a metal' },
+                    { goal: '🎯 Shoot only <b>NON-METALS</b>: H · C · N · O · S · Cl…', targets: NONMETALS, distractors: METALS.concat(NOBLE), why: 'is not a non-metal' },
+                    { goal: '⚡ Faster! Shoot only <b>REAL elements</b> — fake symbols are back!', targets: named, distractors: [], why: 'is NOT an element!', fakeOnly: true },
+                    { goal: '⚡ Faster! Shoot only the <b>NOBLE GASES</b>.', targets: NOBLE, distractors: named.filter(function (symbol) { return NOBLE.indexOf(symbol) < 0; }), why: 'is not a noble gas' },
+                    { goal: '⚡ Faster! Shoot only the <b>METALS</b>.', targets: METALS, distractors: NONMETALS.concat(NOBLE), why: 'is not a metal' },
+                    { goal: '⚡ Faster! Shoot only the <b>NON-METALS</b>.', targets: NONMETALS, distractors: METALS.concat(NOBLE), why: 'is not a non-metal' },
+                    { goal: '🔥 Expert! Shoot only <b>REAL elements</b> — don’t get tricked!', targets: named, distractors: [], why: 'is NOT an element!', fakeOnly: true },
+                    { goal: '🔥 Expert! Shoot only the <b>NOBLE GASES</b>.', targets: NOBLE, distractors: named.filter(function (symbol) { return NOBLE.indexOf(symbol) < 0; }), why: 'is not a noble gas' },
+                    { goal: '🔥 Expert! Shoot only the <b>METALS</b>.', targets: METALS, distractors: NONMETALS.concat(NOBLE), why: 'is not a metal' },
+                    { goal: '🔥 Expert! Shoot only the <b>NON-METALS</b>.', targets: NONMETALS, distractors: METALS.concat(NOBLE), why: 'is not a non-metal' },
+                    { goal: '🏆 Master round! Shoot only <b>REAL elements</b> — fastest bubbles yet!', targets: named, distractors: [], why: 'is NOT an element!', fakeOnly: true }
+                ];
+                var plan = roundPlans[Math.max(0, Math.min(roundPlans.length - 1, r - 1))];
+                var targets = plan.targets;
+                var distractors = plan.distractors;
+                var why = plan.why;
 
-                api.goal([
-                    '🎯 Shoot only <b>REAL element</b> symbols — fakes cost points!',
-                    '🎯 Shoot only the <b>NOBLE GASES</b>: He · Ne · Ar · Kr · Xe · Rn',
-                    '🎯 Shoot only the <b>METALS</b> — Na, K, Fe, Cu, Au…'
-                ][r - 1]);
+                api.goal(plan.goal);
 
                 var bubbles = [];
                 var spawn = 0;
                 var shots = [];
                 var aim = -Math.PI / 2;
+                var speedBoost = Math.min(8, r - 1) * 6;
 
                 return {
                     update: function (dt) {
                         spawn -= dt;
 
                         if (spawn <= 0) {
-                            spawn = Math.max(.45, .95 - r * .12);
-                            var target = Math.random() < .5;
-                            var fake = !target && (r === 1 || Math.random() < .35);
+                            spawn = Math.max(.28, .95 - Math.min(r, 10) * .07);
+                            var target = Math.random() < (r > 8 ? .45 : .5);
+                            var fake = !target && (plan.fakeOnly || Math.random() < .35);
+                            var symbol = target
+                                ? api.pick(targets)
+                                : fake || distractors.length === 0
+                                    ? fakeSym()
+                                    : api.pick(distractors);
 
                             bubbles.push({
                                 x: api.rand(50, 750),
                                 y: -40,
-                                vy: api.rand(55, 85) + r * 22,
-                                s: target ? api.pick(targets) : fake ? fakeSym() : api.pick(distractors),
+                                vy: api.rand(55, 85) + Math.min(r, 10) * 18 + speedBoost,
+                                s: symbol,
                                 t: target,
                                 ph: Math.random() * 6,
                                 r: 34
@@ -1415,15 +1426,30 @@
             }
         },
         lander: { time: 50, goal: 650, buttons: [{ k: "left", l: "◀" }, { k: "up", l: "🔥 THRUST" }, { k: "right", l: "▶" }], make(api, r) {
-  api.goal(["🌙 Land gently on the yellow pad! Keep your speed <b style='color:#4ade80'>GREEN</b>.", "Smaller pad, farther away…", "Tiny pad and a sideways drift — expert landing!"][r - 1]);
-  const pw = [170, 110, 80][r - 1];
-  const padX = r === 1 ? 315 : r === 2 ? api.rand(480, 620) : api.pick([api.rand(80, 180), api.rand(560, 660)]), padY = 430;
+  const plans = [
+    { pw: 170, pad: "center", drift: 0, msg: "🌙 Land gently on the yellow pad! Keep your speed <b style='color:#4ade80'>GREEN</b>." },
+    { pw: 155, pad: "right", drift: 0, msg: "🌙 A smaller pad, a little farther away…" },
+    { pw: 140, pad: "edge", drift: 0, msg: "🌙 Tiny pad — pick your spot and ease down!" },
+    { pw: 130, pad: "any", drift: 5, msg: "🌙 The pad can be anywhere now — look before you burn!" },
+    { pw: 120, pad: "any", drift: 6, msg: "⚡ A gentle side drift has begun. Correct for it!" },
+    { pw: 112, pad: "any", drift: 8, msg: "⚡ Narrower pad and a stronger drift." },
+    { pw: 104, pad: "edge", drift: 10, msg: "⚡ Edge landing! The pad hugs the crater rim." },
+    { pw: 96, pad: "any", drift: 12, msg: "⚡ Gusty drift — fight the sideways pull." },
+    { pw: 90, pad: "any", drift: 14, msg: "🔥 Expert! Pinpoint pad, tricky drift." },
+    { pw: 84, pad: "edge", drift: 16, msg: "🔥 Tiny pad on the edge — precision needed!" },
+    { pw: 78, pad: "any", drift: 18, msg: "🔥 Strong crosswind! Stay calm and steer." },
+    { pw: 70, pad: "edge", drift: 20, msg: "🔥 Almost there — the smallest pad yet!" },
+    { pw: 62, pad: "any", drift: 22, msg: "🏆 Master landing! Bring Eagle home on the smallest pad." }
+  ];
+  const plan = plans[Math.max(0, Math.min(plans.length - 1, r - 1))], pw = plan.pw, padY = 430;
+  const padX = plan.pad === "center" ? (800 - pw) / 2 : plan.pad === "right" ? api.rand(480, 620) : plan.pad === "edge" ? api.pick([api.rand(80, 180), api.rand(560, 660)]) : api.rand(60, 740 - pw);
+  api.goal(plan.msg);
   const pts = []; for (let x = 0; x <= 800; x += 40) pts.push([x, api.rand(385, 470)]);
   for (let i = pts.length - 1; i >= 0; i--) if (pts[i][0] >= padX && pts[i][0] <= padX + pw) pts.splice(i, 1);
   pts.push([padX, padY], [padX + pw, padY]); pts.sort((a, b) => a[0] - b[0]);
   const groundAt = x => { for (let i = 0; i < pts.length - 1; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[i + 1]; if (x >= x1 && x <= x2) return x2 === x1 ? y1 : y1 + (y2 - y1) * (x - x1) / (x2 - x1); } return 470; };
   const stars = [...Array(70)].map(() => [Math.random() * 800, Math.random() * 380, Math.random() * 1.6 + .4]);
-  const Lm = { x: r === 1 ? 400 : api.pick([140, 660]), y: 60, vx: 0, vy: 0, fuel: 100 }, drift = r === 3 ? api.pick([-9, 9]) : 0;
+  const Lm = { x: r === 1 ? 400 : api.pick([140, 660]), y: 60, vx: 0, vy: 0, fuel: 100 }, drift = plan.drift ? api.pick([-plan.drift, plan.drift]) : 0;
   let done = false, crashed = false, thr = false, pd = 0;
   return {
     update(dt) {

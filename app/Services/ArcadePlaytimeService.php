@@ -165,10 +165,13 @@ class ArcadePlaytimeService
 
             $score = max(0, min(999_999, $score));
 
+            $game = ArcadeGameCatalog::find($locked->game_key);
+            $maxRounds = max(1, (int) ($game['rounds'] ?? ArcadeGameCatalog::ROUNDS_PER_GAME));
+
             $rounds = array_values(array_slice(array_map(
                 fn ($round): int => max(0, min(99_999, (int) $round)),
                 $rounds,
-            ), 0, 10));
+            ), 0, $maxRounds));
 
             $elapsedSeconds = $locked->started_at
                 ? max(0, (int) $locked->started_at->diffInSeconds(now()))

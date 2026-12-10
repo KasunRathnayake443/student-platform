@@ -130,7 +130,7 @@ class Arcade extends Page
         $previousBest = $service->bestScore($this->student, $session->game_key);
 
         // Ignore absurd values if a score is tampered with in the browser.
-        $roundCount = max(ArcadeGameCatalog::ROUNDS_PER_GAME, count($rounds));
+        $roundCount = max((int) ($game['rounds'] ?? ArcadeGameCatalog::ROUNDS_PER_GAME), count($rounds));
         $score = max(0, min((int) $game['goal'] * $roundCount * 4, $score));
 
         $session = $service->finishSession($session, $score, $rounds);

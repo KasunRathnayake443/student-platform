@@ -55,7 +55,15 @@ class ArcadeGameCatalog
 
         $catalog = [];
 
+        // Games that have been extended past the default three rounds.
+        $extendedRounds = [
+            'bubbles' => 13,
+            'lander' => 13,
+        ];
+
         foreach ($games as [$key, $title, $emoji, $subject, $color, $seconds, $goal, $blurb, $controls, $fact]) {
+            $rounds = $extendedRounds[$key] ?? self::ROUNDS_PER_GAME;
+
             $catalog[$key] = [
                 'key' => $key,
                 'title' => $title,
@@ -67,8 +75,8 @@ class ArcadeGameCatalog
                 'fact' => $fact,
                 'seconds' => $seconds,
                 'goal' => $goal,
-                'rounds' => self::ROUNDS_PER_GAME,
-                'reserved_minutes' => self::reservedMinutesFor($seconds),
+                'rounds' => $rounds,
+                'reserved_minutes' => self::reservedMinutesFor($seconds, $rounds),
                 'available' => in_array($key, [
                     'bubbles', 'lander', 'ninja', 'flyer', 'immune',
                     'stacker', 'circuit', 'runner', 'sling', 'floatsink',
@@ -89,9 +97,9 @@ class ArcadeGameCatalog
         return self::all()[$key] ?? null;
     }
 
-    public static function reservedMinutesFor(int $secondsPerRound): int
+    public static function reservedMinutesFor(int $secondsPerRound, int $rounds = self::ROUNDS_PER_GAME): int
     {
-        return max(1, (int) ceil(($secondsPerRound * self::ROUNDS_PER_GAME) / 60));
+        return max(1, (int) ceil(($secondsPerRound * $rounds) / 60));
     }
 
     /**

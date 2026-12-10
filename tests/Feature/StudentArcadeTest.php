@@ -74,7 +74,7 @@ test('an arcade game cannot start without enough play time', function () {
         ->actingAs($this->user)
         ->test(Arcade::class)
         ->assertSet('gameConfig', null)
-        ->assertSee('need at least 2 minutes', false);
+        ->assertSee('need at least 9 minutes', false);
 
     expect(ArcadeSession::query()->count())->toBe(0);
 });
@@ -92,8 +92,8 @@ test('starting a game reserves play time and finishing it saves the score and re
     $session = ArcadeSession::query()->firstOrFail();
 
     expect($session->status)->toBe(ArcadeSession::STATUS_IN_PROGRESS)
-        ->and($session->reserved_minutes)->toBe(ArcadeGameCatalog::reservedMinutesFor(40))
-        ->and($student->fresh()->playtimeBalanceMinutes())->toBe(8);
+        ->and($session->reserved_minutes)->toBe(ArcadeGameCatalog::reservedMinutesFor(40, 13))
+        ->and($student->fresh()->playtimeBalanceMinutes())->toBe(1);
 
     $this->travel(20)->seconds();
 
@@ -110,6 +110,28 @@ test('starting a game reserves play time and finishing it saves the score and re
         ->and($session->used_minutes)->toBe(1)
         ->and($session->finished_at)->not->toBeNull()
         ->and($student->fresh()->playtimeBalanceMinutes())->toBe(9);
+});
+
+test('a thirteen round bubbles game keeps every round score', function () {
+    $student = $this->student;
+
+    app(ArcadePlaytimeService::class)->awardQuizMinutes($student->getKey(), 999, 'Test Quiz');
+
+    $component = Livewire::withQueryParams(['game' => 'bubbles'])
+        ->actingAs($this->user)
+        ->test(Arcade::class);
+
+    $rounds = range(10, 130, 10);
+
+    $this->travel(20)->seconds();
+
+    $component->call('completeGame', array_sum($rounds), $rounds, 120);
+
+    $session = ArcadeSession::query()->firstOrFail();
+
+    expect($session->rounds)->toHaveCount(13)
+        ->and($session->rounds)->toBe($rounds)
+        ->and($session->score)->toBe(array_sum($rounds));
 });
 
 test('finishing the same session twice does not refund twice', function () {
@@ -141,7 +163,7 @@ test('the kids dashboard shows the play zone and play time balance', function ()
         ->assertSee('10 min');
 });
 
-test('the ported arcade games are available and reserved time matches their three rounds', function () {
+test('the ported arcade games are available and reserved time matches their rounds', function () {
     $games = ArcadeGameCatalog::all();
 
     expect($games)->toHaveCount(20)
@@ -151,8 +173,10 @@ test('the ported arcade games are available and reserved time matches their thre
             'ocean', 'trebuchet', 'monsoon', 'planets', 'morse',
             'lever', 'pizza', 'ice', 'bee', 'memory',
         ])
-        ->and($games['bubbles']['reserved_minutes'])->toBe(2)
-        ->and($games['lander']['reserved_minutes'])->toBe(3)
+        ->and($games['bubbles']['rounds'])->toBe(13)
+        ->and($games['bubbles']['reserved_minutes'])->toBe(9)
+        ->and($games['lander']['rounds'])->toBe(13)
+        ->and($games['lander']['reserved_minutes'])->toBe(11)
         ->and($games['ninja']['reserved_minutes'])->toBe(2)
         ->and($games['flyer']['reserved_minutes'])->toBe(3)
         ->and($games['immune']['reserved_minutes'])->toBe(2)
@@ -191,7 +215,7 @@ test('every available game renders a playable canvas config that matches its cat
 
         expect($config)->toBeArray()
             ->and($config['key'] ?? null)->toBe($key)
-            ->and($config['rounds'] ?? null)->toBe(3)
+            ->and($config['rounds'] ?? null)->toBe($game['rounds'])
             ->and($config['seconds'] ?? null)->toBe($game['seconds']);
     }
 });
@@ -243,5 +267,5 @@ test('the arcade route renders the catalog and the bubble game canvas', function
 
     expect($config)->toBeArray()
         ->and($config['key'] ?? null)->toBe('bubbles')
-        ->and($config['rounds'] ?? null)->toBe(3);
+        ->and($config['rounds'] ?? null)->toBe(13);
 });
