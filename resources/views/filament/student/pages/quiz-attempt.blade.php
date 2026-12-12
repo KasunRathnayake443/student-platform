@@ -1245,7 +1245,7 @@
                                             @disabled($showCheckButton && $selectedOptionId === null)>
                                         <span wire:loading.remove wire:target="nextOrSubmit">
                                             @if($showCheckButton)
-                                                dY"? Check Answer
+                                                Check Answer
                                             @elseif($this->isLastQuestion())
                                                 Submit my answers
                                             @else
@@ -1307,7 +1307,7 @@
                                     @disabled($showCheckButton && $selectedOptionId === null)>
                                 <span wire:loading.remove wire:target="nextOrSubmit">
                                     @if($showCheckButton)
-                                        dY"? Check Answer
+                                        Check Answer
                                     @elseif($this->isLastQuestion())
                                         Submit my answers
                                     @else
