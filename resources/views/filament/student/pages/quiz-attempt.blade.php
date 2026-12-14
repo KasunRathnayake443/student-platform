@@ -304,6 +304,12 @@
             position: sticky;
             top: 5.5rem;
         }
+        @media (max-width: 880px) {
+            .qa .qa-media-col {
+                position: static;
+                top: auto;
+            }
+        }
         .qa .qa-media-col .qa-media-wrapper {
             margin: 0;
             width: 100%;

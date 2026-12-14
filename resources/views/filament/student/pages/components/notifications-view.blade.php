@@ -305,6 +305,8 @@
             color: #6b21a8;
             margin: 0.55rem 0 0;
             line-height: 1.5;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
         }
         .nv-kids-card-footer {
             display: flex;
@@ -601,6 +603,8 @@
             color: #475569;
             margin: 0.45rem 0 0;
             line-height: 1.5;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
         }
         .nv-junior-card-footer {
             display: flex;
@@ -846,6 +850,8 @@
             color: #475569;
             margin: 0.35rem 0 0;
             line-height: 1.45;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
         }
         .nv-senior-card-footer {
             display: flex;

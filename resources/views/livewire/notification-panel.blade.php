@@ -369,6 +369,8 @@
             color: #6b21a8;
             margin: 0;
             line-height: 1.45;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
         }
         .np-t-kids .np-item-footer {
             display: flex;
@@ -645,6 +647,8 @@
             color: #475569;
             margin: 0;
             line-height: 1.4;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
         }
         .np-t-junior .np-item-footer {
             display: flex;
@@ -894,6 +898,8 @@
             color: #475569;
             margin: 0;
             line-height: 1.4;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
         }
         .np-t-senior .np-item-footer {
             display: flex;
