@@ -129,6 +129,9 @@ class LessonForm
 
                 RichEditor::make('content')
                     ->label('Lesson Content')
+                    ->fileAttachmentsDisk('public')
+                    ->fileAttachmentsDirectory('lesson-content')
+                    ->fileAttachmentsVisibility('public')
                     ->columnSpanFull(),
 
                 TextInput::make('video_url')

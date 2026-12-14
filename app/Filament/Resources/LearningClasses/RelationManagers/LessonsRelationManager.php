@@ -168,6 +168,9 @@ class LessonsRelationManager extends RelationManager
 
                         RichEditor::make('content')
                             ->label('Lesson Content')
+                            ->fileAttachmentsDisk('public')
+                            ->fileAttachmentsDirectory('lesson-content')
+                            ->fileAttachmentsVisibility('public')
                             ->columnSpanFull(),
 
                         /*
