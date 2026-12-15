@@ -400,7 +400,7 @@ class SubmissionsRelationManager extends RelationManager
             ->map(
                 fn (AssignmentSubmissionAttachment $file): string => sprintf(
                     '<a href="%s" target="_blank" rel="noopener" download style="display:inline-flex;align-items:center;gap:0.4rem;color:#0d9488;font-weight:700;text-decoration:none;margin-bottom:0.35rem;">📄 <span style="text-decoration:underline;">%s</span>%s</a>',
-                    e(Storage::disk('public')->url(ltrim($file->file_path, '/'))),
+                    e($file->url),
                     e($file->original_name ?? basename($file->file_path)),
                     $file->file_size
                         ? ' <span style="color:#9aa4b2;font-weight:600;">('.round($file->file_size / 1024, 1).' KB)</span>'

@@ -338,12 +338,7 @@ class SubmissionsRelationManager extends RelationManager
                                                                     $attachment
                                                                 ) {
 
-                                                                    $url =
-                                                                        Storage::disk(
-                                                                            'public'
-                                                                        )->url(
-                                                                            $attachment->file_path
-                                                                        );
+                                                                    $url = $attachment->url;
 
                                                                     $bytes =
                                                                         (int) (

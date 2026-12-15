@@ -147,10 +147,7 @@ class AssignmentSubmissionInfolist
                                             }
                                         }
 
-                                        $url = Storage::disk('public')
-                                            ->url(
-                                                $attachment->file_path
-                                            );
+                                        $url = $attachment->url;
 
                                         return
                                             '<div style="

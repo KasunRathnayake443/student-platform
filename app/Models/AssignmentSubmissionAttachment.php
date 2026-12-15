@@ -34,4 +34,25 @@ class AssignmentSubmissionAttachment extends Model
             'assignment_submission_id'
         );
     }
+
+    public function getUrlAttribute(): string
+    {
+        $path = (string) $this->file_path;
+
+        if ($path === '') {
+            return '';
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/storage/')) {
+            // Normalize legacy absolute URLs to the current host's /storage path.
+            $storagePath = parse_url($path, PHP_URL_PATH);
+            if (is_string($storagePath) && str_starts_with($storagePath, '/storage/')) {
+                return $storagePath;
+            }
+
+            return $path;
+        }
+
+        return '/storage/'.ltrim($path, '/');
+    }
 }

@@ -675,7 +675,7 @@
                 <h2>Reference materials</h2>
                 <div class="av-attach-list">
                     @foreach($assignment->attachments as $attachment)
-                        <a href="{{ \Illuminate\Support\Facades\Storage::url($attachment->file_path) }}" download class="av-attach-link">
+                        <a href="{{ $attachment->url }}" download class="av-attach-link">
                             📄 {{ $attachment->original_name ?? 'Download attachment' }}
                             @if($attachment->file_size)
                                 <span class="size">{{ round($attachment->file_size / 1024, 1) }} KB</span>
@@ -773,7 +773,7 @@
                             <span class="av-label">Your attached files</span>
                             <div class="av-attach-list">
                                 @foreach($submission->attachments as $file)
-                                    <a href="{{ \Illuminate\Support\Facades\Storage::url($file->file_path) }}" download class="av-attach-link">
+                                    <a href="{{ $file->url }}" download class="av-attach-link">
                                         📄 {{ $file->original_name ?? 'Download file' }}
                                         @if($file->file_size)
                                             <span class="size">{{ round($file->file_size / 1024, 1) }} KB</span>
@@ -815,7 +815,7 @@
                             <span class="av-label">Your attached files</span>
                             <div class="av-attach-list">
                                 @foreach($submission->attachments as $file)
-                                    <a href="{{ \Illuminate\Support\Facades\Storage::url($file->file_path) }}" download class="av-attach-link">
+                                    <a href="{{ $file->url }}" download class="av-attach-link">
                                         📄 {{ $file->original_name ?? 'Download file' }}
                                         @if($file->file_size)
                                             <span class="size">{{ round($file->file_size / 1024, 1) }} KB</span>
@@ -874,7 +874,7 @@
                                     @foreach($submission->attachments as $file)
                                         @php $isRemoving = in_array($file->id, $pendingRemovalAttachmentIds, true); @endphp
                                         <div class="av-existing-item {{ $isRemoving ? 'is-removing' : '' }}">
-                                            <a href="{{ \Illuminate\Support\Facades\Storage::url($file->file_path) }}" download class="av-attach-link" style="flex: 1;">
+                                            <a href="{{ $file->url }}" download class="av-attach-link" style="flex: 1;">
                                                 📄 {{ $file->original_name ?? 'Download file' }}
                                                 @if($file->file_size)
                                                     <span class="size">{{ round($file->file_size / 1024, 1) }} KB</span>
