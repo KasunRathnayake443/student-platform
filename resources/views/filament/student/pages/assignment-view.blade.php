@@ -1,4 +1,4 @@
-<div class="{{ $tier === 'kids' ? 'av av-kids' : 'av av-rugged' }}" style="min-height:100vh; display:flex; flex-direction:column;">
+<div class="{{ $tier === 'kids' ? 'av av-kids' : 'av av-light' }}" style="min-height:100vh; display:flex; flex-direction:column;">
 
     @php
         $avState = $this->availabilityState();
@@ -399,6 +399,217 @@
         .av-kids .av-brand { font-size: 1.05rem; }
         .av-kids .av-back { font-size: 0.95rem; padding: 0.65rem 1.2rem; }
         .av-kids .av-card h2 { font-size: 1.05rem; }
+
+        /* Junior + Senior tiers: clean light theme matching the dashboards */
+        .av-light {
+            --av-accent: #7c3aed;
+            --av-accent-glow: rgba(124,58,237,0.18);
+            --av-steel: #e2e8f0;
+            --av-steel-2: #f1f5f9;
+            --av-plate: #ffffff;
+            --av-plate-2: #ffffff;
+            --av-ink: #0f172a;
+            --av-dim: #64748b;
+            --av-ok: #15803d;
+            --av-warn: #b45309;
+            --av-bad: #b91c1c;
+            --av-info: #2563eb;
+            font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+            background: #f8fafc;
+            color: #334155;
+        }
+        .av-light .av-topbar {
+            background: rgba(255,255,255,0.92);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid #e2e8f0;
+            box-shadow: 0 1px 4px rgba(15,23,42,0.04);
+        }
+        .av-light .av-back {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            color: #6d28d9;
+            box-shadow: none;
+        }
+        .av-light .av-back:hover {
+            background: #f5f3ff;
+            border-color: #c4b5fd;
+            color: #5b21b6;
+            box-shadow: none;
+        }
+        .av-light .av-brand { color: #6d28d9; }
+        .av-light .av-hero {
+            color: #0f172a;
+            background: linear-gradient(135deg, #f5f3ff 0%, #fdf2f8 100%);
+            border-bottom: 1px solid #ede9fe;
+        }
+        .av-light .av-hero::before {
+            background: linear-gradient(90deg, transparent, #a78bfa, transparent);
+        }
+        .av-light .av-breadcrumb { color: #6d28d9; letter-spacing: 0.04em; }
+        .av-light .av-breadcrumb .sep { color: #a78bfa; }
+        .av-light .av-title {
+            text-transform: none;
+            letter-spacing: -0.01em;
+            text-shadow: none;
+            color: #0f172a;
+        }
+        .av-light .av-title::after {
+            background: linear-gradient(90deg, #c4b5fd, #7c3aed);
+            box-shadow: 0 6px 18px -6px rgba(124,58,237,0.4);
+        }
+        .av-light .av-chip {
+            background: #ffffff;
+            border: 1px solid #ede9fe;
+            color: #5b21b6;
+            box-shadow: 0 2px 8px -4px rgba(76,29,149,0.16);
+        }
+        .av-light .av-pill-ok { background: #dcfce7; border-color: #bbf7d0; color: #15803d; }
+        .av-light .av-pill-warn { background: #fef3c7; border-color: #fde68a; color: #b45309; }
+        .av-light .av-pill-bad { background: #fee2e2; border-color: #fecaca; color: #b91c1c; }
+
+        .av-light .av-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: 0 8px 28px -18px rgba(76,29,149,0.25);
+        }
+        .av-light .av-card::before {
+            background: linear-gradient(90deg, transparent, #a78bfa, transparent);
+        }
+        .av-light .av-card::after { display: none; }
+        .av-light .av-card h2 { color: #6d28d9; }
+        .av-light .av-card h2::before { display: none; }
+        .av-light .av-about p { color: #475569; }
+        .av-light .av-instructions { color: #334155; }
+        .av-light .av-instructions h1,
+        .av-light .av-instructions h2,
+        .av-light .av-instructions h3,
+        .av-light .av-instructions h4 {
+            color: #6d28d9;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+        .av-light .av-instructions ul,
+        .av-light .av-instructions ol { color: #475569; }
+        .av-light .av-instructions a { color: #2563eb; }
+        .av-light .av-instructions th,
+        .av-light .av-instructions td { border-color: #e2e8f0; }
+        .av-light .av-instructions th { background: #f5f3ff; color: #6d28d9; }
+
+        .av-light .av-attach-link {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #0f172a;
+        }
+        .av-light .av-attach-link:hover { border-color: #c4b5fd; }
+        .av-light .av-attach-link .size { color: #64748b; }
+
+        .av-light .av-banner-ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+        .av-light .av-banner-warn { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+        .av-light .av-banner-bad { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+        .av-light .av-alert-success { background: #f0fdf4; border-color: #86efac; color: #166534; }
+        .av-light .av-alert-error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+        .av-light .av-alert-info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+
+        .av-light .av-label { color: #64748b; }
+        .av-light .av-textarea {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            color: #0f172a;
+        }
+        .av-light .av-textarea:focus {
+            border-color: #c4b5fd;
+            box-shadow: 0 0 0 3px rgba(124,58,237,0.12);
+        }
+        .av-light .av-file-label {
+            background: #f5f3ff;
+            border-color: #c4b5fd;
+            color: #6d28d9;
+        }
+        .av-light .av-file-label:hover { background: #ede9fe; border-color: #a78bfa; }
+        .av-light .av-type-chip {
+            background: #ede9fe;
+            border-color: #ddd6fe;
+            color: #5b21b6;
+        }
+        .av-light .av-submit-btn {
+            background: linear-gradient(180deg, #8b5cf6 0%, #7c3aed 60%, #6d28d9 100%);
+            color: #ffffff;
+            border: 1px solid #5b21b6;
+            box-shadow: 0 10px 24px -8px rgba(124,58,237,0.45), inset 0 1px 0 rgba(255,255,255,0.25);
+            text-transform: none;
+            letter-spacing: 0;
+        }
+        .av-light .av-submit-btn:hover {
+            box-shadow: 0 14px 28px -8px rgba(124,58,237,0.55), inset 0 1px 0 rgba(255,255,255,0.25);
+        }
+        .av-light .av-edit-btn {
+            background: #ffffff;
+            border: 1px solid #c4b5fd;
+            color: #6d28d9;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+        .av-light .av-edit-btn:hover { background: #f5f3ff; color: #5b21b6; }
+        .av-light .av-cancel-btn {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #475569;
+        }
+        .av-light .av-cancel-btn:hover { border-color: #94a3b8; color: #0f172a; }
+
+        .av-light .av-pending-item { background: #ffffff; border: 1px solid #e2e8f0; }
+        .av-light .av-pending-open {
+            background: #f5f3ff;
+            border: 1px solid #ddd6fe;
+            color: #6d28d9;
+        }
+        .av-light .av-pending-open:hover { border-color: #c4b5fd; }
+        .av-light .av-pending-remove {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+        }
+        .av-light .av-pending-remove:hover { background: #fee2e2; }
+        .av-light .av-existing-item.is-removing .av-attach-link {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: #b91c1c;
+        }
+        .av-light .av-remove-btn {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+        }
+        .av-light .av-remove-btn:hover { border-color: #fca5a5; }
+
+        .av-light .av-submitted { background: #f8fafc; border: 1px solid #e2e8f0; }
+        .av-light .av-submitted h3 { color: #0f172a; }
+        .av-light .av-submitted-meta { color: #64748b; }
+        .av-light .av-submission-text {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+        }
+        .av-light .av-grade-ring { box-shadow: 0 0 30px -12px rgba(34,197,94,0.28); }
+        .av-light .av-grade-ring-inner {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+        }
+        .av-light .av-grade-pct,
+        .av-light .av-grade-letter { color: #15803d; }
+        .av-light .av-grade-score { color: #475569; }
+        .av-light .av-feedback {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+            color: #166534;
+        }
+        .av-light .av-empty {
+            background: #ffffff;
+            border-color: #c4b5fd;
+            color: #6d28d9;
+        }
+        .av-light .av-plate-stamp { color: #94a3b8; }
     </style>
 
     {{-- Top bar --}}
