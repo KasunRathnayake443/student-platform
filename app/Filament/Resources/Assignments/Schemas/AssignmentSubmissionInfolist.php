@@ -188,7 +188,8 @@ class AssignmentSubmissionInfolist
                                                     href="'
                                                     .e($url)
                                                     .'"
-                                                    download
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
                                                     style="
                                                         display:inline-block;
                                                         padding:7px 12px;

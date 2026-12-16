@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AssignmentFileController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\PlatformLogoController;
 use App\Http\Controllers\QuizImportTemplateController;
@@ -34,6 +35,10 @@ Route::get('/platform/logo', PlatformLogoController::class)
     ->name('platform.logo');
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('/assignment-files/{type}/{attachment}', AssignmentFileController::class)
+        ->name('assignment-files.download')
+        ->whereIn('type', ['submission', 'assignment']);
+
     Route::get('/teachers/{teacher}/profile-photo', TeacherProfilePhotoController::class)
         ->name('teachers.profile-photo');
 

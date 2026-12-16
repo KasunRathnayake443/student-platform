@@ -209,7 +209,7 @@ test('teacher submission attachments render as downloadable links', function () 
         'status' => 'submitted',
     ]);
 
-    AssignmentSubmissionAttachment::create([
+    $attachment = AssignmentSubmissionAttachment::create([
         'assignment_submission_id' => $submission->getKey(),
         'original_name' => 'working.pdf',
         'file_path' => 'submissions/demo.pdf',
@@ -220,7 +220,8 @@ test('teacher submission attachments render as downloadable links', function () 
 
     $this->actingAs(User::where('email', 'teacher2@example.com')->firstOrFail());
 
-    // The share helper renders a working, storage-backed URL for each attachment.
+    // The share helper renders a working route-based URL for each attachment,
+    // so file links stay on the current domain and need no /storage symlink.
     $rm = Livewire::test(
         SubmissionsRelationManager::class,
         [
@@ -231,7 +232,78 @@ test('teacher submission attachments render as downloadable links', function () 
 
     $html = (new ReflectionMethod($rm, 'submissionAttachmentsHtml'))->invoke($rm, $submission);
 
-    expect((string) $html)->toContain('/storage/submissions/demo.pdf')
+    expect((string) $html)->toContain('/assignment-files/submission/'.$attachment->getKey())
         ->and((string) $html)->toContain('working.pdf')
-        ->and((string) $html)->toContain('download');
+        ->and((string) $html)->toContain('target="_blank"');
+});
+
+test('assignment file route streams a student submission file', function () {
+    Storage::fake('public');
+    $this->seed();
+
+    Storage::disk('public')->put('submissions/demo.pdf', 'pdf contents');
+
+    $student = svStudent(svStudentUser());
+    $submission = AssignmentSubmission::create([
+        'assignment_id' => svFreshTeacherAssignment()->getKey(),
+        'student_id' => $student->getKey(),
+        'content' => '<p>My report</p>',
+        'submitted_at' => now(),
+        'is_late' => false,
+        'status' => 'submitted',
+    ]);
+
+    $attachment = AssignmentSubmissionAttachment::create([
+        'assignment_submission_id' => $submission->getKey(),
+        'original_name' => 'working.pdf',
+        'file_path' => 'submissions/demo.pdf',
+        'mime_type' => 'application/pdf',
+        'file_size' => 12,
+        'sort_order' => 0,
+    ]);
+
+    $this->actingAs(User::where('email', 'teacher2@example.com')->firstOrFail());
+
+    $this->get(route('assignment-files.download', [
+        'type' => 'submission',
+        'attachment' => $attachment->getKey(),
+    ]))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf')
+        ->assertStreamedContent('pdf contents');
+});
+
+test('assignment file route normalizes legacy absolute file paths', function () {
+    Storage::fake('public');
+    $this->seed();
+
+    Storage::disk('public')->put('submissions/legacy.pdf', 'legacy contents');
+
+    $student = svStudent(svStudentUser());
+    $submission = AssignmentSubmission::create([
+        'assignment_id' => svFreshTeacherAssignment()->getKey(),
+        'student_id' => $student->getKey(),
+        'content' => '<p>My report</p>',
+        'submitted_at' => now(),
+        'is_late' => false,
+        'status' => 'submitted',
+    ]);
+
+    $attachment = AssignmentSubmissionAttachment::create([
+        'assignment_submission_id' => $submission->getKey(),
+        'original_name' => 'legacy.pdf',
+        'file_path' => 'https://exam.beesmart.ltd/storage/submissions/legacy.pdf',
+        'mime_type' => 'application/pdf',
+        'file_size' => 15,
+        'sort_order' => 0,
+    ]);
+
+    $this->actingAs(User::where('email', 'teacher2@example.com')->firstOrFail());
+
+    $this->get(route('assignment-files.download', [
+        'type' => 'submission',
+        'attachment' => $attachment->getKey(),
+    ]))
+        ->assertOk()
+        ->assertStreamedContent('legacy contents');
 });

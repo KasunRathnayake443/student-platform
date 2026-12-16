@@ -399,7 +399,7 @@ class SubmissionsRelationManager extends RelationManager
         $links = $files
             ->map(
                 fn (AssignmentSubmissionAttachment $file): string => sprintf(
-                    '<a href="%s" target="_blank" rel="noopener" download style="display:inline-flex;align-items:center;gap:0.4rem;color:#0d9488;font-weight:700;text-decoration:none;margin-bottom:0.35rem;">📄 <span style="text-decoration:underline;">%s</span>%s</a>',
+                    '<a href="%s" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:0.4rem;color:#0d9488;font-weight:700;text-decoration:none;margin-bottom:0.35rem;">📄 <span style="text-decoration:underline;">%s</span>%s</a>',
                     e($file->url),
                     e($file->original_name ?? basename($file->file_path)),
                     $file->file_size
