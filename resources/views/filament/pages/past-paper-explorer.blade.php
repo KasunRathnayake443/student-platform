@@ -1,18 +1,27 @@
 <x-filament-panels::page>
     <div class="pp-explorer">
         <div class="pp-topbar">
-            <nav class="pp-breadcrumbs" aria-label="Past paper folder path">
-                @foreach ($this->breadcrumbs as $crumb)
-                    @if ($loop->last)
-                        <span class="pp-crumb pp-crumb-current">{{ $crumb['label'] }}</span>
-                    @else
-                        <button type="button" class="pp-crumb" wire:click="goTo('{{ $crumb['level'] }}')">
-                            {{ $crumb['label'] }}
-                        </button>
-                        <span class="pp-crumb-sep" aria-hidden="true">/</span>
-                    @endif
-                @endforeach
-            </nav>
+            <div class="pp-topbar-left">
+                @if ($this->level !== 'grades')
+                    <button type="button" class="pp-back" wire:click="goBack">
+                        <x-filament::icon icon="heroicon-o-arrow-left" class="pp-back-icon" />
+                        Back
+                    </button>
+                @endif
+
+                <nav class="pp-breadcrumbs" aria-label="Past paper folder path">
+                    @foreach ($this->breadcrumbs as $crumb)
+                        @if ($loop->last)
+                            <span class="pp-crumb pp-crumb-current">{{ $crumb['label'] }}</span>
+                        @else
+                            <button type="button" class="pp-crumb" wire:click="goTo('{{ $crumb['level'] }}')">
+                                {{ $crumb['label'] }}
+                            </button>
+                            <span class="pp-crumb-sep" aria-hidden="true">/</span>
+                        @endif
+                    @endforeach
+                </nav>
+            </div>
 
             <label class="pp-search">
                 <x-filament::icon icon="heroicon-o-magnifying-glass" class="pp-search-icon" />
@@ -178,6 +187,39 @@
             gap: 1rem;
             flex-wrap: wrap;
             margin-bottom: 1.25rem;
+        }
+
+        .pp-topbar-left {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            flex-wrap: wrap;
+        }
+
+        .pp-back {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            padding: .42rem .8rem;
+            border: 1px solid var(--pp-border);
+            border-radius: .55rem;
+            background: #fff;
+            color: #374151;
+            font-size: .82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .pp-back:hover {
+            border-color: #d1d5db;
+            background: #f9fafb;
+            color: var(--pp-ink);
+        }
+
+        .pp-back-icon {
+            width: 1rem;
+            height: 1rem;
+            flex-shrink: 0;
         }
 
         .pp-breadcrumbs {

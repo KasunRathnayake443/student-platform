@@ -254,6 +254,16 @@ class PastPaperExplorer extends Page
         $this->search = '';
     }
 
+    public function goBack(): void
+    {
+        match ($this->currentLevel()) {
+            'subjects' => $this->goTo('grades'),
+            'languages' => $this->goTo('subjects'),
+            'papers' => $this->goTo('languages'),
+            default => null,
+        };
+    }
+
     public function editItem(string $type, int $id): void
     {
         $this->actionType = $type;

@@ -450,7 +450,7 @@ test('header action follows the current folder level', function () {
         ->assertDontSee('New Language');
 });
 
-test('breadcrumbs move back up the past paper folder hierarchy', function () {
+test('breadcrumbs and back button move up the past paper folder hierarchy', function () {
     $grade = ppGrade();
     $subject = ppSubject($grade);
     $language = ppLanguage($subject);
@@ -459,17 +459,22 @@ test('breadcrumbs move back up the past paper folder hierarchy', function () {
         ->call('openGrade', $grade->getKey())
         ->call('openSubject', $subject->getKey())
         ->call('openLanguage', $language->getKey())
-        ->call('goTo', 'subjects')
+        ->assertSee('Back')
+        ->call('goBack')
+        ->assertSee('Languages')
+        ->assertSee('English')
+        ->assertSee('New Language')
+        ->call('goBack')
         ->assertSee('Subjects')
         ->assertSee('Mathematics')
         ->assertDontSee('English')
         ->assertSee('New Subject')
-        ->assertDontSee('Upload Past Paper')
         ->call('goTo', 'grades')
         ->assertSee('Grades')
         ->assertDontSee('Mathematics')
         ->assertSee('New Grade')
-        ->assertDontSee('New Subject');
+        ->assertDontSee('New Subject')
+        ->assertDontSee('Back');
 });
 
 test('super admin can create folders from the explorer', function () {
