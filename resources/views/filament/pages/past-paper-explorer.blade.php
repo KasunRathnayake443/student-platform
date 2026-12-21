@@ -60,12 +60,10 @@
                             </span>
                         </div>
 
-                        <div class="pp-file-details">
-                            {{ $paper->year ?: '—' }}
-                            <span class="pp-dot">·</span>
-                            {{ $paper->exam_type ?: 'General' }}
-                            <span class="pp-dot">·</span>
+                                                <div class="pp-file-details">
                             {{ $paper->file_size_for_display }}
+                            <span class="pp-dot">?</span>
+                            {{ $paper->created_at?->format('M j, Y') ?? '?' }}
                         </div>
 
                         <div>

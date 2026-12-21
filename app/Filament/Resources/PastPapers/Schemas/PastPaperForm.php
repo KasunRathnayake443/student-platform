@@ -75,30 +75,6 @@ class PastPaperForm
                     ->required()
                     ->disabled(fn (Get $get): bool => blank($get('academic_subject_id'))),
 
-                TextInput::make('title')
-                    ->label('Paper Title')
-                    ->placeholder('e.g. 2024 Final Examination Paper')
-                    ->required()
-                    ->maxLength(255)
-                    ->columnSpanFull(),
-
-                TextInput::make('year')
-                    ->label('Year')
-                    ->numeric()
-                    ->integer()
-                    ->minValue(1900)
-                    ->maxValue(2100),
-
-                TextInput::make('exam_type')
-                    ->label('Exam Type')
-                    ->placeholder('e.g. Final, Trial, Midterm')
-                    ->maxLength(100),
-
-                Textarea::make('description')
-                    ->label('Description')
-                    ->rows(2)
-                    ->maxLength(1000)
-                    ->columnSpanFull(),
 
                 FileUpload::make('file_path')
                     ->label('Paper File (PDF or Word)')

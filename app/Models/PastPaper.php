@@ -50,6 +50,11 @@ class PastPaper extends Model
             if (blank($paper->original_name)) {
                 $paper->original_name = basename((string) $paper->file_path);
             }
+
+            if (blank($paper->title)) {
+                $name = pathinfo((string) $paper->original_name, PATHINFO_FILENAME);
+                $paper->title = $name !== '' ? $name : (string) $paper->original_name;
+            }
         });
 
         static::updating(function (PastPaper $paper): void {

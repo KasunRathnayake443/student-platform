@@ -192,10 +192,6 @@ test('super admin can upload a pdf past paper through the hierarchy', function (
             'academic_grade_id' => $grade->getKey(),
             'academic_subject_id' => $subject->getKey(),
             'academic_language_id' => $language->getKey(),
-            'title' => '2024 Final Paper',
-            'year' => 2024,
-            'exam_type' => 'Final',
-            'description' => 'Past paper for revision.',
             'is_published' => true,
             'sort_order' => 1,
         ])
@@ -205,10 +201,11 @@ test('super admin can upload a pdf past paper through the hierarchy', function (
         ->call('create')
         ->assertHasNoFormErrors();
 
-    $paper = PastPaper::where('title', '2024 Final Paper')->firstOrFail();
+    $paper = PastPaper::query()->latest('id')->firstOrFail();
 
     expect($paper->academic_subject_id)->toBe($subject->getKey())
         ->and($paper->academic_language_id)->toBe($language->getKey())
+        ->and($paper->title)->toBe('maths-2024')
         ->and($paper->original_name)->toBe('maths-2024.pdf')
         ->and($paper->mime_type)->toBe('application/pdf')
         ->and($paper->file_size)->toBeGreaterThan(0);
@@ -226,8 +223,6 @@ test('super admin can upload a word past paper', function () {
             'academic_grade_id' => $grade->getKey(),
             'academic_subject_id' => $subject->getKey(),
             'academic_language_id' => $language->getKey(),
-            'title' => 'Word Paper',
-            'year' => 2023,
             'is_published' => true,
             'sort_order' => 1,
         ])
@@ -241,7 +236,7 @@ test('super admin can upload a word past paper', function () {
         ->call('create')
         ->assertHasNoFormErrors();
 
-    expect(PastPaper::where('title', 'Word Paper')->exists())->toBeTrue();
+    expect(PastPaper::query()->where('original_name', 'paper.docx')->where('title', 'paper')->exists())->toBeTrue();
 });
 
 test('past paper form rejects files that are not pdf or word', function () {
@@ -254,8 +249,6 @@ test('past paper form rejects files that are not pdf or word', function () {
             'academic_grade_id' => $grade->getKey(),
             'academic_subject_id' => $subject->getKey(),
             'academic_language_id' => $language->getKey(),
-            'title' => 'Bad File',
-            'year' => 2024,
             'is_published' => true,
             'sort_order' => 1,
         ])
@@ -265,7 +258,7 @@ test('past paper form rejects files that are not pdf or word', function () {
         ->call('create')
         ->assertHasFormErrors(['file_path']);
 
-    expect(PastPaper::where('title', 'Bad File')->exists())->toBeFalse();
+    expect(PastPaper::query()->where('original_name', 'virus.exe')->exists())->toBeFalse();
 });
 
 test('past papers appear in the subject relation manager', function () {
