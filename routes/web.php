@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AssignmentFileController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\PastPaperFileController;
 use App\Http\Controllers\PlatformLogoController;
 use App\Http\Controllers\QuizImportTemplateController;
 use App\Http\Controllers\QuizQuestionMediaController;
@@ -38,6 +39,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/assignment-files/{type}/{attachment}', AssignmentFileController::class)
         ->name('assignment-files.download')
         ->whereIn('type', ['submission', 'assignment']);
+
+    Route::get('/past-papers/{pastPaper}/file', PastPaperFileController::class)
+        ->name('past-papers.file')
+        ->whereNumber('pastPaper');
 
     Route::get('/teachers/{teacher}/profile-photo', TeacherProfilePhotoController::class)
         ->name('teachers.profile-photo');
