@@ -64,6 +64,15 @@ class LearningClassInfolist
 
                                     ->badge(),
 
+                                TextEntry::make('academicSubjects.name')
+
+                                    ->label('Past Paper Subjects')
+
+                                    ->listWithLineBreaks()
+
+                                    ->placeholder('—')
+                                    ->columnSpanFull(),
+
                             ]),
 
                     ]),

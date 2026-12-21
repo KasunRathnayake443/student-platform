@@ -1223,6 +1223,93 @@
         font-weight: 600;
     }
 
+    /* Past Papers Tab */
+    .pp-group-list { display: flex; flex-direction: column; gap: 1.25rem; }
+    .pp-group {
+        border: 1px solid #e2e8f0;
+        border-radius: 1rem;
+        overflow: hidden;
+        background: #ffffff;
+    }
+    .pp-group-head {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 1rem 1.15rem;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .pp-subject-icon {
+        width: 2.5rem;
+        height: 2.5rem;
+        flex: 0 0 2.5rem;
+        display: grid;
+        place-items: center;
+        border-radius: 0.75rem;
+        background: #eef2ff;
+        font-size: 1.3rem;
+    }
+    .pp-subject-title { font-size: 1.05rem; font-weight: 800; color: #0f172a; margin: 0; }
+    .pp-subject-meta { font-size: 0.85rem; color: #64748b; margin: 0.15rem 0 0; font-weight: 600; }
+    .pp-group-count {
+        margin-left: auto;
+        padding: 0.25rem 0.7rem;
+        border-radius: 9999px;
+        background: #e0e7ff;
+        color: #4338ca;
+        font-size: 0.8rem;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+    .pp-paper-list { display: flex; flex-direction: column; }
+    .pp-paper-row {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem 1.15rem;
+    }
+    .pp-paper-row + .pp-paper-row { border-top: 1px solid #f1f5f9; }
+    .pp-paper-icon {
+        width: 2.25rem;
+        height: 2.25rem;
+        flex: 0 0 2.25rem;
+        display: grid;
+        place-items: center;
+        border-radius: 0.65rem;
+        background: #f1f5f9;
+        font-size: 1.2rem;
+    }
+    .pp-paper-main { min-width: 0; flex: 1; }
+    .pp-paper-title {
+        font-size: 0.98rem;
+        font-weight: 800;
+        color: #1e293b;
+        overflow-wrap: anywhere;
+    }
+    .pp-paper-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem 0.8rem;
+        margin-top: 0.25rem;
+        font-size: 0.82rem;
+        color: #64748b;
+        font-weight: 600;
+    }
+    .pp-download-btn {
+        flex: 0 0 auto;
+        padding: 0.6rem 1.25rem;
+        font-size: 0.9rem;
+        background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+        box-shadow: 0 8px 18px -8px rgba(79, 70, 229, 0.65);
+    }
+    .pp-download-btn:hover {
+        background: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%) !important;
+    }
+    @media (max-width: 640px) {
+        .pp-paper-row { flex-wrap: wrap; }
+        .pp-download-btn { width: 100%; }
+    }
+
     /* Lessons Tab Cards */
     .lesson-list {
         display: flex;
@@ -3357,6 +3444,9 @@
             <button wire:click="setTab('quizzes')" type="button" class="mobile-tab-pill {{ $activeTab === 'quizzes' ? 'active' : '' }}">
                 <span>🧠</span><span>Quizzes</span>
             </button>
+            <button wire:click="setTab('past-papers')" type="button" class="mobile-tab-pill {{ $activeTab === 'past-papers' ? 'active' : '' }}">
+                <span>📄</span><span>Past Papers</span>
+            </button>
             <button wire:click="setTab('grades')" type="button" class="mobile-tab-pill {{ $activeTab === 'grades' ? 'active' : '' }}">
                 <span>🏆</span><span>Grades</span>
             </button>
@@ -3418,6 +3508,10 @@
                     <button wire:click="setTab('quizzes')" @click="mobileMenuOpen = false" type="button" class="nav-link {{ $activeTab === 'quizzes' ? 'active' : '' }}">
                         <span class="nav-icon">🧠</span>
                         <span>Quizzes</span>
+                    </button>
+                    <button wire:click="setTab('past-papers')" @click="mobileMenuOpen = false" type="button" class="nav-link {{ $activeTab === 'past-papers' ? 'active' : '' }}">
+                        <span class="nav-icon">📄</span>
+                        <span>Past Papers</span>
                     </button>
                     <button wire:click="setTab('grades')" @click="mobileMenuOpen = false" type="button" class="nav-link {{ $activeTab === 'grades' ? 'active' : '' }}">
                         <span class="nav-icon">🏆</span>
@@ -3497,6 +3591,9 @@
                     @elseif($activeTab === 'quizzes')
                         <h1>Quizzes & Exam Practice 🧠</h1>
                         <p>Review quiz attempts, test results, and test your subject knowledge.</p>
+                    @elseif($activeTab === 'past-papers')
+                        <h1>Past Papers 📄</h1>
+                        <p>Download exam papers assigned to your classes by your school.</p>
                     @elseif($activeTab === 'grades')
                         <h1>Grades & Report Card 🏆</h1>
                         <p>Comprehensive summary of your academic progress and subject performance.</p>
@@ -4204,6 +4301,72 @@ $submission = $studentSubmissionMap[$assignment->id] ?? null;
                                     </div>
                                 @endif
                             @endforeach
+                        @endif
+                    </div>
+
+                {{-- ── TAB: PAST PAPERS ── --}}
+                @elseif($activeTab === 'past-papers')
+                    <div class="glass-card pp-panel">
+                        <div class="glass-card-title">
+                            <span>📄 My Past Papers</span>
+                            <span style="font-size: 0.85rem; color: #4f46e5; font-weight: 700;">
+                                {{ $pastPaperGroups->sum(fn ($subject) => $subject->pastPapers->count()) }} paper(s)
+                            </span>
+                        </div>
+
+                        @if($pastPaperGroups->isEmpty())
+                            <div class="tab-filter-empty">
+                                📂 No past papers have been assigned to your classes yet. Please ask your teacher or school admin if you think one is missing.
+                            </div>
+                        @else
+                            <div class="pp-group-list">
+                                @foreach($pastPaperGroups as $subject)
+                                    <section class="pp-group">
+                                        <div class="pp-group-head">
+                                            <div class="pp-subject-icon">📘</div>
+                                            <div>
+                                                <h3 class="pp-subject-title">{{ $subject->name }}</h3>
+                                                <p class="pp-subject-meta">
+                                                    {{ $subject->grade?->name ?? 'Grade' }}
+                                                    @if($subject->learningClasses->isNotEmpty())
+                                                        · {{ $subject->learningClasses->pluck('name')->join(', ') }}
+                                                    @endif
+                                                </p>
+                                            </div>
+                                            <span class="pp-group-count">{{ $subject->pastPapers->count() }} paper(s)</span>
+                                        </div>
+
+                                        <div class="pp-paper-list">
+                                            @foreach($subject->pastPapers as $paper)
+                                                <article class="pp-paper-row">
+                                                    <div class="pp-paper-icon">
+                                                        {{ str_contains(strtolower((string) $paper->mime_type), 'pdf') ? '📕' : '📄' }}
+                                                    </div>
+                                                    <div class="pp-paper-main">
+                                                        <div class="pp-paper-title">{{ $paper->title ?: $paper->original_name }}</div>
+                                                        <div class="pp-paper-meta">
+                                                            @if($paper->language?->name)
+                                                                <span>🗣️ {{ $paper->language->name }}</span>
+                                                            @endif
+                                                            @if($paper->year)
+                                                                <span>📅 {{ $paper->year }}</span>
+                                                            @endif
+                                                            @if($paper->exam_type)
+                                                                <span>🧾 {{ $paper->exam_type }}</span>
+                                                            @endif
+                                                            <span>📎 {{ strtoupper(pathinfo((string) $paper->original_name, PATHINFO_EXTENSION) ?: 'FILE') }}</span>
+                                                            <span>💾 {{ $paper->file_size_for_display }}</span>
+                                                        </div>
+                                                    </div>
+                                                    <a href="{{ $paper->url }}" target="_blank" rel="noopener" class="quiz-open-btn pp-download-btn">
+                                                        Download
+                                                    </a>
+                                                </article>
+                                            @endforeach
+                                        </div>
+                                    </section>
+                                @endforeach
+                            </div>
                         @endif
                     </div>
 

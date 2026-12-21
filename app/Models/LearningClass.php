@@ -17,6 +17,7 @@ class LearningClass extends Model
      * @var array<string, string>
      */
     public const EMOJI_OPTIONS = [
+        '📘' => '📘 General Class',
         '🔢' => '🔢 Mathematics',
         '📐' => '📐 Geometry',
         '🧮' => '🧮 Counting / Abacus',
@@ -235,5 +236,20 @@ class LearningClass extends Model
             Quiz::class,
             'learning_class_id'
         );
+    }
+
+    /**
+     * Past-paper subjects assigned to this class by a super admin.
+     *
+     * @return BelongsToMany<AcademicSubject, $this>
+     */
+    public function academicSubjects(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            AcademicSubject::class,
+            'academic_subject_learning_class',
+            'learning_class_id',
+            'academic_subject_id'
+        )->withTimestamps();
     }
 }

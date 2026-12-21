@@ -3,12 +3,15 @@
 namespace App\Filament\Resources\LearningClasses\Schemas;
 
 use App\Filament\Rules\InScope;
+use App\Models\AcademicGrade;
+use App\Models\AcademicSubject;
 use App\Models\Grade;
 use App\Models\LearningClass;
 use App\Models\School;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -16,11 +19,12 @@ use Filament\Schemas\Schema;
 class LearningClassForm
 {
     /**
-     * @param  array{schoolIds?: array<int, int>|null}  $options
+     * @param  array{schoolIds?: array<int, int>|null, canAssignPastPapers?: bool}  $options
      */
     public static function configure(Schema $schema, array $options = []): Schema
     {
         $schoolIds = $options['schoolIds'] ?? null;
+        $canAssignPastPapers = (bool) ($options['canAssignPastPapers'] ?? false);
 
         $gradeIds = $schoolIds === null
             ? null
@@ -201,6 +205,83 @@ class LearningClassForm
                     ->label('Active')
 
                     ->default(true),
+
+                Section::make('Past Papers')
+
+                    ->description('Assign past-paper subjects to this class. Students in this class will see published papers from the selected subjects.')
+
+                    ->columns(2)
+
+                    ->visible($canAssignPastPapers)
+
+                    ->schema([
+
+                        Select::make('past_paper_grade_id')
+
+                            ->label('Past Paper Grade')
+
+                            ->options(fn () => AcademicGrade::query()
+                                ->orderBy('sort_order')
+                                ->orderBy('name')
+                                ->pluck('name', 'id'))
+
+                            ->searchable()
+
+                            ->preload()
+
+                            ->live()
+
+                            ->dehydrated(false)
+
+                            ->afterStateHydrated(function (Get $get, Set $set, ?LearningClass $record): void {
+                                if (filled($get('past_paper_grade_id')) || ! $record) {
+                                    return;
+                                }
+
+                                $gradeId = $record->academicSubjects()
+                                    ->select('academic_subjects.academic_grade_id')
+                                    ->first()?->academic_grade_id;
+
+                                if ($gradeId) {
+                                    $set('past_paper_grade_id', $gradeId);
+                                }
+                            })
+
+                            ->afterStateUpdated(fn (Set $set) => $set('academicSubjects', [])),
+
+                        Select::make('academicSubjects')
+
+                            ->label('Past Paper Subjects')
+
+                            ->relationship(
+                                name: 'academicSubjects',
+                                titleAttribute: 'name',
+                                modifyQueryUsing: function ($query, Get $get) {
+                                    $query->with('grade')
+                                        ->orderBy('sort_order')
+                                        ->orderBy('name');
+
+                                    $gradeId = $get('past_paper_grade_id');
+
+                                    if (filled($gradeId)) {
+                                        $query->where('academic_grade_id', $gradeId);
+                                    }
+
+                                    return $query;
+                                }
+                            )
+
+                            ->multiple()
+
+                            ->searchable()
+
+                            ->preload()
+
+                            ->getOptionLabelFromRecordUsing(fn (AcademicSubject $record): string => ($record->grade?->name ? $record->grade->name.' — ' : '').$record->name)
+
+                            ->helperText('Select the subject(s) whose past papers should be available to students in this class.'),
+
+                    ]),
 
             ]);
 

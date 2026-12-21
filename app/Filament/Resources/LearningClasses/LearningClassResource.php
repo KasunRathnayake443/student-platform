@@ -36,7 +36,7 @@ class LearningClassResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        return LearningClassForm::configure($schema);
+        return LearningClassForm::configure($schema, ['canAssignPastPapers' => true]);
     }
 
     public static function infolist(Schema $schema): Schema

@@ -53,4 +53,19 @@ class AcademicSubject extends Model
             ->orderBy('sort_order')
             ->orderBy('title');
     }
+
+    /**
+     * Learning classes that can access this subject's past papers.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany<LearningClass, $this>
+     */
+    public function learningClasses(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(
+            LearningClass::class,
+            'academic_subject_learning_class',
+            'academic_subject_id',
+            'learning_class_id'
+        )->withTimestamps();
+    }
 }

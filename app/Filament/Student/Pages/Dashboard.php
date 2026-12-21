@@ -4,6 +4,7 @@ namespace App\Filament\Student\Pages;
 
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
+use App\Models\AcademicSubject;
 use App\Models\Notification;
 use App\Models\Student;
 use App\Services\NotificationService;
@@ -111,7 +112,7 @@ class Dashboard extends BaseDashboard
         $this->profileParentPhone = $this->student->parent_phone ?? '';
 
         $tab = request()->query('tab');
-        if (is_string($tab) && in_array($tab, ['dashboard', 'classes', 'lessons', 'assignments', 'quizzes', 'grades', 'calendar', 'notifications', 'profile'], true)) {
+        if (is_string($tab) && in_array($tab, ['dashboard', 'classes', 'lessons', 'assignments', 'quizzes', 'grades', 'calendar', 'notifications', 'profile', 'past-papers'], true)) {
             $this->activeTab = $tab;
         }
         $classFilter = request()->query('class_filter');
@@ -447,6 +448,47 @@ class Dashboard extends BaseDashboard
         $this->setTab((string) $tab);
     }
 
+    /**
+     * Published past papers for subjects assigned to any of the student's classes.
+     *
+     * @return Collection<int, AcademicSubject>
+     */
+    protected function assignedPastPaperGroups(): Collection
+    {
+        $student = $this->student;
+
+        if ($this->activeTab !== 'past-papers' || ! $student instanceof Student) {
+            return collect();
+        }
+
+        $classIds = $student->classes()->pluck('learning_classes.id');
+
+        if ($classIds->isEmpty()) {
+            return collect();
+        }
+
+        return AcademicSubject::query()
+            ->whereHas('learningClasses', fn ($query) => $query->whereIn('learning_classes.id', $classIds))
+            ->where('is_active', true)
+            ->with([
+                'grade',
+                'pastPapers' => fn ($query) => $query
+                    ->where('is_published', true)
+                    ->with('language')
+                    ->orderBy('year', 'desc')
+                    ->orderBy('sort_order')
+                    ->orderBy('title'),
+                'learningClasses' => fn ($query) => $query
+                    ->whereIn('learning_classes.id', $classIds)
+                    ->orderBy('name'),
+            ])
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (AcademicSubject $subject) => $subject->pastPapers->isNotEmpty())
+            ->values();
+    }
+
     protected function getViewData(): array
     {
         $user = auth()->user();
@@ -478,6 +520,7 @@ class Dashboard extends BaseDashboard
                 ],
                 'notificationFilter' => $this->notificationFilter,
                 'notificationSearch' => $this->notificationSearch,
+                'pastPaperGroups' => $this->assignedPastPaperGroups(),
             ];
         }
 
@@ -561,6 +604,7 @@ class Dashboard extends BaseDashboard
             ],
             'notificationFilter' => $this->notificationFilter,
             'notificationSearch' => $this->notificationSearch,
+            'pastPaperGroups' => $this->assignedPastPaperGroups(),
         ];
     }
 }
