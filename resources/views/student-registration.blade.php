@@ -35,36 +35,85 @@
             <div class="absolute inset-0 overflow-hidden pointer-events-none">
                 <div class="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-teal-300/20 blur-3xl"></div>
                 <div class="absolute bottom-0 right-1/4 w-80 h-80 rounded-full bg-pink-400/20 blur-3xl"></div>
+                <div class="absolute -right-16 top-24 h-72 w-72 rounded-full border border-white/10"></div>
+                <div class="absolute -right-6 top-36 h-52 w-52 rounded-full border border-white/10"></div>
                 <div class="absolute inset-0 opacity-10" style="background-image:linear-gradient(rgba(255,255,255,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.1) 1px,transparent 1px);background-size:60px 60px;"></div>
             </div>
 
             <div class="relative z-10 max-w-7xl mx-auto px-5 sm:px-8">
-                <div class="max-w-3xl">
-                    <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-teal-300/40 bg-teal-300/10 text-teal-200 text-xs sm:text-sm font-semibold tracking-widest uppercase mb-6">
-                        <span class="w-2 h-2 rounded-full bg-teal-300"></span>
-                        {{ __('registration.hero.badge') }}
-                    </span>
+                <div class="grid gap-10 lg:grid-cols-12 lg:gap-12 items-end">
+                    <div class="lg:col-span-7 max-w-3xl">
+                        <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-teal-300/40 bg-teal-300/10 text-teal-200 text-xs sm:text-sm font-semibold tracking-widest uppercase mb-6">
+                            <span class="w-2 h-2 rounded-full bg-teal-300"></span>
+                            {{ __('registration.hero.badge') }}
+                        </span>
 
-                    <h1 id="registration-title" class="reveal hero-animate font-display text-hero-xl font-semibold text-white leading-[1.08] mb-6">
-                        {{ __('registration.hero.title_prefix') }} <span class="text-transparent bg-clip-text bg-gradient-to-r from-teal-200 to-pink-200">{{ __('registration.hero.title_highlight') }}</span>
-                    </h1>
+                        <h1 id="registration-title" class="reveal hero-animate font-display text-hero-xl font-semibold text-white leading-[1.08] mb-6">
+                            {{ __('registration.hero.title_prefix') }} <span class="text-transparent bg-clip-text bg-gradient-to-r from-teal-200 to-pink-200">{{ __('registration.hero.title_highlight') }}</span>
+                        </h1>
 
-                    <p class="reveal hero-animate text-white/80 text-lg sm:text-xl leading-relaxed max-w-2xl mb-8 font-light">
-                        {{ __('registration.hero.description') }}
-                    </p>
+                        <p class="reveal hero-animate text-white/80 text-lg sm:text-xl leading-relaxed max-w-2xl mb-8 font-light">
+                            {{ __('registration.hero.description') }}
+                        </p>
 
-                    <div class="reveal hero-animate flex flex-col sm:flex-row gap-3 sm:gap-4 mb-10">
-                        <a href="#registration-form" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 sm:px-8 sm:py-4 bg-white text-purple-800 font-semibold text-base rounded-xl hover:bg-purple-50 transition-colors duration-200 shadow-lg">
-                            {{ __('registration.hero.start') }} <span aria-hidden="true">→</span>
-                        </a>
-                        <a href="#payment-options" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 sm:px-8 sm:py-4 bg-white/10 backdrop-blur-sm text-white font-medium text-base rounded-xl border border-white/20 hover:bg-white/20 transition-all duration-200">
-                            {{ __('registration.hero.payment_options') }}
-                        </a>
+                        <div class="reveal hero-animate flex flex-col sm:flex-row gap-3 sm:gap-4 mb-10">
+                            <a href="#registration-form" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 sm:px-8 sm:py-4 bg-white text-purple-800 font-semibold text-base rounded-xl hover:bg-purple-50 transition-colors duration-200 shadow-lg">
+                                {{ __('registration.hero.start') }} <span aria-hidden="true">→</span>
+                            </a>
+                            <a href="#payment-options" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 sm:px-8 sm:py-4 bg-white/10 backdrop-blur-sm text-white font-medium text-base rounded-xl border border-white/20 hover:bg-white/20 transition-all duration-200">
+                                {{ __('registration.hero.payment_options') }}
+                            </a>
+                        </div>
+
+                        <div class="reveal hero-animate inline-flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-white/15 bg-white/10 backdrop-blur-sm px-6 py-4">
+                            <span class="text-white/70 text-sm uppercase tracking-widest font-semibold">{{ __('registration.hero.fee') }}</span>
+                            <strong class="text-white text-2xl sm:text-3xl font-bold">{{ $feeLabel }}</strong>
+                        </div>
                     </div>
 
-                    <div class="reveal hero-animate inline-flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-white/15 bg-white/10 backdrop-blur-sm px-6 py-4">
-                        <span class="text-white/70 text-sm uppercase tracking-widest font-semibold">{{ __('registration.hero.fee') }}</span>
-                        <strong class="text-white text-2xl sm:text-3xl font-bold">{{ $feeLabel }}</strong>
+                    <div class="lg:col-span-5 w-full">
+                        <div class="reveal hero-animate rounded-3xl border border-white/15 bg-white/10 backdrop-blur-md p-6 sm:p-8 shadow-2xl">
+                            <div class="flex items-start justify-between gap-4 mb-6">
+                                <div>
+                                    <p class="text-teal-200 text-xs font-semibold tracking-[0.18em] uppercase mb-2">{{ __('registration.hero.steps_kicker') }}</p>
+                                    <h2 class="font-display text-2xl sm:text-3xl font-semibold text-white leading-tight">{{ __('registration.hero.steps_title') }}</h2>
+                                </div>
+                                <span class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-teal-300/15 text-teal-200 ring-1 ring-teal-300/30">
+                                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                    </svg>
+                                </span>
+                            </div>
+
+                            <ol class="space-y-4">
+                                <li class="flex gap-4 rounded-2xl border border-white/10 bg-white/5 p-4">
+                                    <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-300 text-ink text-sm font-bold">1</span>
+                                    <div>
+                                        <p class="text-white font-semibold leading-snug">{{ __('registration.hero.step_1_title') }}</p>
+                                        <p class="text-white/65 text-sm leading-relaxed mt-1">{{ __('registration.hero.step_1_text') }}</p>
+                                    </div>
+                                </li>
+                                <li class="flex gap-4 rounded-2xl border border-white/10 bg-white/5 p-4">
+                                    <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-300 text-ink text-sm font-bold">2</span>
+                                    <div>
+                                        <p class="text-white font-semibold leading-snug">{{ __('registration.hero.step_2_title') }}</p>
+                                        <p class="text-white/65 text-sm leading-relaxed mt-1">{{ __('registration.hero.step_2_text') }}</p>
+                                    </div>
+                                </li>
+                                <li class="flex gap-4 rounded-2xl border border-white/10 bg-white/5 p-4">
+                                    <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-300 text-ink text-sm font-bold">3</span>
+                                    <div>
+                                        <p class="text-white font-semibold leading-snug">{{ __('registration.hero.step_3_title') }}</p>
+                                        <p class="text-white/65 text-sm leading-relaxed mt-1">{{ __('registration.hero.step_3_text') }}</p>
+                                    </div>
+                                </li>
+                            </ol>
+
+                            <p class="mt-5 flex items-center gap-2 text-sm text-white/70">
+                                <span class="inline-block h-1.5 w-1.5 rounded-full bg-teal-300"></span>
+                                {{ __('registration.hero.steps_note') }}
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>

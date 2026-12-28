@@ -12,6 +12,15 @@ return [
         'payment_options' => 'See payment options',
         'fee' => 'Registration fee',
         'fee_pending' => 'Please contact the platform team for the current fee.',
+        'steps_kicker' => 'How it works',
+        'steps_title' => 'Ready in 3 simple steps',
+        'step_1_title' => 'Pay the registration fee',
+        'step_1_text' => 'Use bank transfer, eZ Cash, or mCash and keep your reference.',
+        'step_2_title' => 'Complete the form',
+        'step_2_text' => 'Share your details and the payment reference or receipt.',
+        'step_3_title' => 'Get your account',
+        'step_3_text' => 'Our team verifies your payment and activates your access.',
+        'steps_note' => 'Students only — teachers and institutions can contact us directly.',
     ],
 
     'audience' => [
