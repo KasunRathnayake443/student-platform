@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    @vite(['resources/css/landing.css'])
+    @vite(['resources/css/landing.css', 'resources/js/landing.js'])
 </head>
 <body>
     @php
@@ -32,12 +32,21 @@
 
     <main>
         <section class="relative overflow-hidden pt-28 sm:pt-32 md:pt-40 pb-24 sm:pb-28" style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 30%, #4c1d95 60%, #6d28d9 85%, #7c3aed 100%);" aria-labelledby="registration-title">
-            <div class="absolute inset-0 overflow-hidden pointer-events-none">
-                <div class="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-teal-300/20 blur-3xl"></div>
-                <div class="absolute bottom-0 right-1/4 w-80 h-80 rounded-full bg-pink-400/20 blur-3xl"></div>
+            <div
+                id="hero-fibers"
+                class="ghost-fibers-container absolute inset-0 z-0 pointer-events-none"
+                data-glow-color="#a78bfa"
+                data-line-color="#f5d0fe"
+                data-secondary-color="#7c3aed"
+                aria-hidden="true"
+            ></div>
+
+            <div class="absolute inset-0 overflow-hidden pointer-events-none z-[1]">
+                <div class="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-teal-300/10 blur-3xl"></div>
+                <div class="absolute bottom-0 right-1/4 w-80 h-80 rounded-full bg-pink-400/10 blur-3xl"></div>
                 <div class="absolute -right-16 top-24 h-72 w-72 rounded-full border border-white/10"></div>
                 <div class="absolute -right-6 top-36 h-52 w-52 rounded-full border border-white/10"></div>
-                <div class="absolute inset-0 opacity-10" style="background-image:linear-gradient(rgba(255,255,255,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.1) 1px,transparent 1px);background-size:60px 60px;"></div>
+                <div class="absolute inset-0 opacity-[0.07]" style="background-image:linear-gradient(rgba(255,255,255,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.1) 1px,transparent 1px);background-size:60px 60px;"></div>
             </div>
 
             <div class="relative z-10 max-w-7xl mx-auto px-5 sm:px-8">

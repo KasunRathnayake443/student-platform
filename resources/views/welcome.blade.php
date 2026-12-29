@@ -13,7 +13,7 @@
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-        @vite(['resources/css/landing.css'])
+        @vite(['resources/css/landing.css', 'resources/js/landing.js'])
     </head>
     <body>
         @include('partials.landing.header')
