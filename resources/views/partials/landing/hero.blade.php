@@ -65,7 +65,7 @@
                         {{ __('landing.hero.access_portal') }}
                         @include('partials.landing.icon', ['name' => 'arrow-right', 'size' => 18])
                     </a>
-                    <a href="#dashboards" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3.5 sm:px-8 sm:py-4 bg-indigo-950/45 backdrop-blur-md text-white font-medium text-sm sm:text-base rounded-xl border border-white/30 hover:bg-indigo-950/60 hover:border-white/40 shadow-lg shadow-black/10 transition-all duration-200">
+                    <a href="#dashboards" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3.5 sm:px-8 sm:py-4 bg-teal-600/90 backdrop-blur-sm text-white font-semibold text-sm sm:text-base rounded-xl border border-teal-200/30 hover:bg-teal-500 hover:-translate-y-0.5 shadow-lg shadow-teal-950/25 transition-all duration-200">
                         {{ __('landing.hero.see_dashboards') }}
                         @include('partials.landing.icon', ['name' => 'chevron-down', 'size' => 18])
                     </a>
@@ -73,7 +73,7 @@
 
                 <div class="reveal hero-animate flex flex-wrap gap-2 sm:gap-3">
                     @foreach($roleLinks as $role)
-                        <a href="{{ $role['href'] }}" class="inline-flex items-center gap-2 px-3 py-2.5 sm:px-4 rounded-lg bg-indigo-950/45 backdrop-blur-md border border-white/25 text-white text-xs sm:text-sm font-medium hover:bg-indigo-950/60 hover:border-purple-200/50 hover:text-white shadow-lg shadow-black/10 transition-all duration-200 min-h-[44px]">
+                        <a href="{{ $role['href'] }}" class="inline-flex items-center gap-2 px-4 py-2.5 sm:px-5 rounded-xl bg-teal-700/80 backdrop-blur-sm border border-teal-200/25 text-white text-xs sm:text-sm font-semibold hover:bg-teal-600 hover:-translate-y-0.5 shadow-md shadow-teal-950/20 transition-all duration-200 min-h-[44px]">
                             @include('partials.landing.icon', ['name' => $role['icon'], 'size' => 16])
                             {{ $role['label'] }}
                         </a>

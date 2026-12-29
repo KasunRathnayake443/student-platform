@@ -69,13 +69,13 @@
                             <a href="#registration-form" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 sm:px-8 sm:py-4 bg-white text-purple-800 font-semibold text-base rounded-xl hover:bg-purple-50 transition-colors duration-200 shadow-lg">
                                 {{ __('registration.hero.start') }} <span aria-hidden="true">→</span>
                             </a>
-                            <a href="#payment-options" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 sm:px-8 sm:py-4 bg-white/10 backdrop-blur-sm text-white font-medium text-base rounded-xl border border-white/20 hover:bg-white/20 transition-all duration-200">
+                            <a href="#payment-options" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 sm:px-8 sm:py-4 bg-teal-600/90 backdrop-blur-sm text-white font-semibold text-base rounded-xl border border-teal-200/30 hover:bg-teal-500 hover:-translate-y-0.5 shadow-lg shadow-teal-950/25 transition-all duration-200">
                                 {{ __('registration.hero.payment_options') }}
                             </a>
                         </div>
 
-                        <div class="reveal hero-animate inline-flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-white/15 bg-white/10 backdrop-blur-sm px-6 py-4">
-                            <span class="text-white/70 text-sm uppercase tracking-widest font-semibold">{{ __('registration.hero.fee') }}</span>
+                        <div class="reveal hero-animate inline-flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-teal-200/30 bg-teal-950/45 backdrop-blur-md px-6 py-4 shadow-lg shadow-black/10">
+                            <span class="text-teal-100/90 text-sm uppercase tracking-widest font-semibold">{{ __('registration.hero.fee') }}</span>
                             <strong class="text-white text-2xl sm:text-3xl font-bold">{{ $feeLabel }}</strong>
                         </div>
                     </div>
